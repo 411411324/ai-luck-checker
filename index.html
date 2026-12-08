@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>歐皇／非酋體檢機 — AI 機率體感驗證器</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-orb bg-orb-1" aria-hidden="true"></div>
+  <div class="bg-orb bg-orb-2" aria-hidden="true"></div>
+
+  <header class="hero">
+    <div class="container">
+      <div class="hero-badge">
+        <span class="pulse-dot"></span>
+        AI 語意解析 × 蒙地卡羅萬人模擬 × 貝氏統計
+      </div>
+      <h1>🎲 歐皇／非酋體檢機</h1>
+      <p class="hero-subtitle">
+        連抽沒中是官方偷改機率，還是你真的在統計學上特別衰？<br />
+        用白話說出你的抽卡／抽獎／盲盒戰績，3 秒算出你在全宇宙 10,000 人中的運氣 PR 值！
+      </p>
+    </div>
+  </header>
+
+  <main class="container main-grid">
+    <!-- Left / Top Control Panel -->
+    <section class="card input-card" aria-label="輸入抽獎數據">
+      <div class="card-header">
+        <h2>1. 輸入或說出你的戰績</h2>
+        <span class="tag">支援自然語言</span>
+      </div>
+
+      <!-- Preset Chips -->
+      <div class="preset-section">
+        <span class="section-label">一鍵帶入生活情境（Demo 推薦）：</span>
+        <div class="preset-chips" id="presetChips">
+          <button type="button" class="chip active" data-preset="gacha_unlucky">🎮 手遊 SSR 連槓</button>
+          <button type="button" class="chip" data-preset="blindbox">🎁 盲盒抽隱藏款</button>
+          <button type="button" class="chip" data-preset="concert">🎫 演唱會搶票抽籤</button>
+          <button type="button" class="chip" data-preset="receipt">🧾 發票小確幸</button>
+          <button type="button" class="chip" data-preset="gacha_lucky">👑 雙黃蛋歐皇時刻</button>
+        </div>
+      </div>
+
+      <!-- AI Natural Language Input -->
+      <div class="nlp-box">
+        <label for="nlpInput" class="section-label">
+          🤖 AI 一句話解析（例如：「我抽機率 0.6% 的卡池，120 抽才中 0 次」）
+        </label>
+        <div class="nlp-input-row">
+          <input
+            id="nlpInput"
+            type="text"
+            placeholder="輸入你的情況，例如：盲盒隱藏款機率 1/72，買了 20 盒中 1 個"
+            autocomplete="off"
+          />
+          <button type="button" id="nlpParseBtn" class="btn btn-primary">
+            ✨ AI 解析並體檢
+          </button>
+        </div>
+        <div id="nlpFeedback" class="nlp-feedback" aria-live="polite"></div>
+      </div>
+
+      <!-- Numeric Controls -->
+      <div class="controls-grid">
+        <div class="control-item">
+          <div class="control-top">
+            <label for="probInput">官方公告單次機率 (%)</label>
+            <span class="fraction-hint" id="fractionHint">約 1 / 67</span>
+          </div>
+          <div class="input-with-unit">
+            <input id="probInput" type="number" min="0.01" max="99.9" step="0.01" value="1.5" />
+            <span class="unit">%</span>
+          </div>
+          <input id="probSlider" type="range" min="0.1" max="50" step="0.1" value="1.5" aria-label="機率滑桿" />
+        </div>
+
+        <div class="control-item">
+          <div class="control-top">
+            <label for="trialsInput">總共抽了幾次 (n)</label>
+            <span class="fraction-hint">樣本數</span>
+          </div>
+          <div class="input-with-unit">
+            <input id="trialsInput" type="number" min="1" max="5000" step="1" value="100" />
+            <span class="unit">次</span>
+          </div>
+          <input id="trialsSlider" type="range" min="1" max="500" step="1" value="100" aria-label="次數滑桿" />
+        </div>
+
+        <div class="control-item">
+          <div class="control-top">
+            <label for="hitsInput">實際中了幾次 (k)</label>
+            <span class="fraction-hint" id="expectedMini">理論期望 1.5 次</span>
+          </div>
+          <div class="input-with-unit">
+            <input id="hitsInput" type="number" min="0" max="100" step="1" value="0" />
+            <span class="unit">次</span>
+          </div>
+          <input id="hitsSlider" type="range" min="0" max="100" step="1" value="0" aria-label="中獎次數滑桿" />
+        </div>
+      </div>
+
+      <!-- Persona & Advanced LLM Toggle -->
+      <div class="persona-row">
+        <div class="persona-group">
+          <span class="section-label">AI 講評風格：</span>
+          <div class="persona-pills" id="personaPills">
+            <button type="button" class="pill active" data-persona="roast">🔥 毒舌電競主播</button>
+            <button type="button" class="pill" data-persona="tutor">🎓 溫柔統計助教</button>
+            <button type="button" class="pill" data-persona="detective">🕵️ 陰謀論偵探</button>
+          </div>
+        </div>
+        <button type="button" id="runBtn" class="btn btn-accent">
+          🎲 重新模擬 10,000 人
+        </button>
+      </div>
+
+      <details class="api-details">
+        <summary>⚙️ 進階選填：串接即時 Gemini / OpenAI API（不填也能 100% 正常使用）</summary>
+        <div class="api-panel">
+          <p class="api-note">
+            網站預設使用「內建智能統計 AI 引擎」，免設定、免費用、任何人都能立即使用。若簡報現場想展示即時雲端大模型生成，可於此暫存你的 API Key（僅存於你的瀏覽器記憶體，不會上傳任何伺服器）。
+          </p>
+          <div class="api-form">
+            <select id="apiProvider" aria-label="API 供應商">
+              <option value="builtin">內建智能 AI 引擎（預設推薦）</option>
+              <option value="gemini">Google Gemini API</option>
+              <option value="openai">OpenAI API</option>
+            </select>
+            <input id="apiKeyInput" type="password" placeholder="貼上 API Key（選填）" autocomplete="off" />
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- Results Dashboard -->
+    <section class="results-column" aria-label="體檢分析結果">
+      <!-- Rank Banner -->
+      <div class="card verdict-card" id="verdictCard">
+        <div class="verdict-main">
+          <div class="verdict-badge-wrap">
+            <span class="verdict-emoji" id="verdictEmoji">🌧️</span>
+            <div>
+              <div class="verdict-kicker">AI 綜合體檢稱號</div>
+              <h2 class="verdict-title" id="verdictTitle">微非酋預備軍</h2>
+            </div>
+          </div>
+          <div class="pr-pill" id="prPill">
+            <span class="pr-label">運氣 PR 值</span>
+            <span class="pr-value" id="prValue">11.0</span>
+          </div>
+        </div>
+        <p class="verdict-one-liner" id="verdictOneLiner">
+          在 10,000 個跟你抽同樣次數的平行宇宙玩家中，你的運氣贏過約 11% 的人。
+        </p>
+      </div>
+
+      <!-- 4 Key Metrics -->
+      <div class="metrics-grid">
+        <div class="card metric-card">
+          <div class="metric-label">理論平均應中</div>
+          <div class="metric-value" id="metricExpected">1.50 次</div>
+          <div class="metric-sub" id="metricActualSub">你實際中 0 次</div>
+        </div>
+        <div class="card metric-card">
+          <div class="metric-label" id="metricTailLabel">這麼衰的機率 (p-value)</div>
+          <div class="metric-value" id="metricPValue">22.06%</div>
+          <div class="metric-sub" id="metricAnalogy">約每 5 人就有 1 人這樣</div>
+        </div>
+        <div class="card metric-card">
+          <div class="metric-label">標準差偏離 (Z-score)</div>
+          <div class="metric-value" id="metricZScore">-1.23 σ</div>
+          <div class="metric-sub" id="metricZSub">還在正常波動範圍內</div>
+        </div>
+        <div class="card metric-card">
+          <div class="metric-label">暗改機率懷疑指數</div>
+          <div class="metric-value" id="metricSuspicion">23%</div>
+          <div class="metric-sub" id="metricSuspicionSub">貝氏推論：證據不足</div>
+        </div>
+      </div>
+
+      <!-- Monte Carlo Distribution Chart -->
+      <div class="card chart-card">
+        <div class="card-header">
+          <div>
+            <h2>2. 一萬個平行宇宙模擬結果</h2>
+            <p class="chart-desc" id="chartDesc">
+              電腦剛模擬了 10,000 位跟你抽法相同的玩家，看看大家各中了幾次：
+            </p>
+          </div>
+          <div class="chart-legend">
+            <span class="legend-item"><i class="dot dot-normal"></i>一般玩家</span>
+            <span class="legend-item"><i class="dot dot-user"></i>你在這裡</span>
+            <span class="legend-item"><i class="dot dot-line"></i>理論分佈</span>
+          </div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="simCanvas" width="760" height="310"></canvas>
+          <div id="chartTooltip" class="chart-tooltip hidden"></div>
+        </div>
+      </div>
+
+      <!-- AI Diagnosis Box -->
+      <div class="card ai-card">
+        <div class="card-header">
+          <h2>3. AI 運氣診斷報告</h2>
+          <span class="tag tag-ai" id="aiModeBadge">內建 AI 引擎</span>
+        </div>
+        <div class="ai-speech" id="aiSpeech">
+          載入診斷中...
+        </div>
+        <div class="myth-box" id="mythBox">
+          <strong>💡 統計小彩蛋：</strong>
+          <span id="mythText"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Educational Explainer for Classmates -->
+    <section class="card edu-card" aria-label="背後原理說明">
+      <details open>
+        <summary>📚 給全班看：這個作品背後的 3 個超簡單原理（點擊可收合）</summary>
+        <div class="edu-grid">
+          <div class="edu-item">
+            <div class="edu-icon">🤖</div>
+            <h3>1. AI 自然語言與風格診斷</h3>
+            <p>
+              不需要背統計公式！AI 先讀懂你打的口語句子（自動抓取機率、次數與情境），再根據統計結果生成白話講評，幫大家把冷冰冰的數字翻譯成人話。
+            </p>
+          </div>
+          <div class="edu-item">
+            <div class="edu-icon">🌌</div>
+            <h3>2. 蒙地卡羅萬人模擬</h3>
+            <p>
+              「1.5% 抽 100 次沒中」到底有多衰？電腦在 0.01 秒內模擬 10,000 個平行宇宙的玩家跟你一起抽，直接畫出長條圖給你看你排第幾名！
+            </p>
+          </div>
+          <div class="edu-item">
+            <div class="edu-icon">⚖️</div>
+            <h3>3. p-value 與貝氏懷疑指數</h3>
+            <p>
+              我們常常因為「心理預期」覺得被暗改，其實只是小樣本的正常波動！系統用統計檢定與貝氏機率告訴你：什麼時候該怪運氣，什麼時候才真的有鬼。
+            </p>
+          </div>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <span>通識課程 AI 應用專題作品 ｜ 統計思維 × 互動視覺化 × AI 診斷</span>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
