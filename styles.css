@@ -168,6 +168,54 @@ body {
   color: #0e7490;
 }
 
+.ai-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-voice {
+  border: 1px solid #c7d2fe;
+  background: var(--primary-soft);
+  color: var(--primary);
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s ease;
+}
+
+.btn-voice:hover {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.btn-voice.speaking {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #ffffff;
+  animation: pulse 1.2s infinite;
+}
+
+.auto-voice-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.auto-voice-toggle input {
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
 .section-label {
   display: block;
   font-size: 0.86rem;

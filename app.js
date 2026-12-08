@@ -87,6 +87,8 @@
   const aiSpeech = document.getElementById("aiSpeech");
   const aiModeBadge = document.getElementById("aiModeBadge");
   const mythText = document.getElementById("mythText");
+  const speakBtn = document.getElementById("speakBtn");
+  const autoVoiceToggle = document.getElementById("autoVoiceToggle");
 
   const canvas = document.getElementById("simCanvas");
   const ctx = canvas.getContext("2d");
@@ -601,9 +603,92 @@
     }
   }
 
+  // --- Web Speech API (AI 語音講評) ---
+  let isSpeaking = false;
+
+  function setSpeakButtonState(speaking) {
+    isSpeaking = speaking;
+    if (!speakBtn) return;
+    speakBtn.textContent = speaking ? "⏹️ 停止朗讀" : "🔊 語音唸出來";
+    speakBtn.classList.toggle("speaking", speaking);
+  }
+
+  function stopSpeaking() {
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeakButtonState(false);
+  }
+
+  function pickChineseVoice() {
+    if (!("speechSynthesis" in window)) return null;
+    const voices = window.speechSynthesis.getVoices();
+    if (!voices.length) return null;
+    return (
+      voices.find((v) => /zh[-_]TW/i.test(v.lang)) ||
+      voices.find((v) => /zh[-_]HK/i.test(v.lang)) ||
+      voices.find((v) => /^zh/i.test(v.lang)) ||
+      null
+    );
+  }
+
+  function cleanTextForSpeech(text) {
+    return text
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "")
+      .replace(/E\[X\]\s*=/g, "期望值等於 ")
+      .replace(/p-value/gi, "p值")
+      .replace(/\bPR\b/g, "PR值")
+      .replace(/\bn\s*=/gi, "樣本數 ")
+      .replace(/\bk\s*=/gi, "命中次數 ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function speakDiagnosis() {
+    if (!("speechSynthesis" in window)) {
+      nlpFeedback.textContent = "⚠️ 你的瀏覽器不支援語音朗讀功能（建議使用 Chrome / Edge / Safari）。";
+      return;
+    }
+    const rawText = aiSpeech.innerText || "";
+    const speechText = cleanTextForSpeech(rawText);
+    if (!speechText) return;
+
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(speechText);
+    utter.lang = "zh-TW";
+
+    const voice = pickChineseVoice();
+    if (voice) utter.voice = voice;
+
+    if (state.persona === "roast") {
+      utter.rate = 1.12;
+      utter.pitch = 1.08;
+    } else if (state.persona === "detective") {
+      utter.rate = 0.94;
+      utter.pitch = 0.9;
+    } else {
+      utter.rate = 1.0;
+      utter.pitch = 1.02;
+    }
+
+    utter.onstart = () => setSpeakButtonState(true);
+    utter.onend = () => setSpeakButtonState(false);
+    utter.onerror = () => setSpeakButtonState(false);
+
+    setSpeakButtonState(true);
+    window.speechSynthesis.speak(utter);
+  }
+
+  if ("speechSynthesis" in window && typeof window.speechSynthesis.onvoiceschanged !== "undefined") {
+    window.speechSynthesis.onvoiceschanged = () => {
+      pickChineseVoice();
+    };
+  }
+
   // --- Main Render Pipeline ---
   let renderToken = 0;
-  async function updateAnalysis() {
+  async function updateAnalysis(options = {}) {
+    const { autoSpeak = false } = options;
     const token = ++renderToken;
     const pPct = Math.min(99.9, Math.max(0.01, state.p));
     const p = pPct / 100;
@@ -686,6 +771,10 @@
         aiModeBadge.textContent = "內建引擎（API 備援）";
       }
     }
+
+    if (autoSpeak && autoVoiceToggle?.checked) {
+      speakDiagnosis();
+    }
   }
 
   // --- Sync Inputs ---
@@ -703,7 +792,7 @@
     hitsSlider.value = Math.min(Number(hitsSlider.max), state.k);
   }
 
-  function applyPreset(key) {
+  function applyPreset(key, options = {}) {
     const preset = PRESETS[key];
     if (!preset) return;
     state.p = preset.p;
@@ -713,7 +802,7 @@
     nlpInput.value = preset.nlp;
     nlpFeedback.textContent = `已帶入範例情境：「${preset.name}」（機率 ${preset.p}%｜${preset.n} 次｜中 ${preset.k} 次）`;
     syncControlValues();
-    updateAnalysis();
+    updateAnalysis(options);
   }
 
   // Event Listeners
@@ -722,7 +811,7 @@
     if (!btn) return;
     presetChips.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
     btn.classList.add("active");
-    applyPreset(btn.dataset.preset);
+    applyPreset(btn.dataset.preset, { autoSpeak: true });
   });
 
   personaPills.addEventListener("click", (e) => {
@@ -731,7 +820,7 @@
     personaPills.querySelectorAll(".pill").forEach((p) => p.classList.remove("active"));
     btn.classList.add("active");
     state.persona = btn.dataset.persona;
-    updateAnalysis();
+    updateAnalysis({ autoSpeak: true });
   });
 
   function handleNLP() {
@@ -748,7 +837,7 @@
     presetChips.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
     nlpFeedback.textContent = `✅ AI 解析完成：情境「${state.contextLabel}」｜機率 ${state.p}%｜共 ${state.n} 次｜中 ${state.k} 次`;
     syncControlValues();
-    updateAnalysis();
+    updateAnalysis({ autoSpeak: true });
   }
 
   nlpParseBtn.addEventListener("click", handleNLP);
@@ -798,7 +887,20 @@
     updateAnalysis();
   });
 
-  runBtn.addEventListener("click", updateAnalysis);
+  runBtn.addEventListener("click", () => updateAnalysis({ autoSpeak: true }));
+
+  speakBtn.addEventListener("click", () => {
+    if (isSpeaking) stopSpeaking();
+    else speakDiagnosis();
+  });
+
+  autoVoiceToggle.addEventListener("change", () => {
+    if (autoVoiceToggle.checked) {
+      speakDiagnosis();
+    } else {
+      stopSpeaking();
+    }
+  });
 
   // Interactive Chart Tooltip
   canvas.addEventListener("mousemove", (e) => {
