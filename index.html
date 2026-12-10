@@ -432,7 +432,7 @@ html { scroll-behavior: auto;}
 <h3 id="explainTitle">先講人話：PR 和 p-value 為什麼不一樣？</h3>
 <p id="explainBody">—</p>
 <div class="vs">
-<div><b>運氣 PR 值 ＝ 你的名次</b><span>在 10,000 個平行宇宙玩家裡，你贏過多少人。跟你「一樣衰」的人會把名次一起攤分，所以 PR 通常比 p-value 更接近你的體感排名。</span></div>
+<div><b>運氣 PR 值 ＝ 你的名次</b><span>在 10,000 個平行宇宙玩家裡，你贏過多少人。跟你中一樣多次的人會把名次一起攤分，所以 PR 通常比 p-value 更接近你的體感排名。</span></div>
 <div><b id="explainPTitle">p-value ＝ 這麼衰有多常見</b><span id="explainPDesc">「中這麼少、或更少」的玩家佔多少。只要有一大群人跟你一樣慘，p-value 就會比 PR 大 —— 不是算錯，是問題不同。</span></div>
 </div>
 </section>
@@ -629,31 +629,34 @@ var t = els.nl.value.trim();
 els.parseOk.classList.remove("show"); els.parseErr.classList.remove("show");
 if (!t) { els.parseErr.textContent = "先打一句話，例如：「我抽機率 0.6% 的卡池，120 抽才中 0 次」"; els.parseErr.classList.add("show"); return;}
 var found = [];
+var parsed = { prob: null, n: null, k: null};
 var work = t;
 function consume(match) {
 if (!match || typeof match.index !== "number" || !match[0]) return;
 work = work.slice(0, match.index) + " ".repeat(match[0].length) + work.slice(match.index + match[0].length);
 }
-function trimNumber(x) { return String(parseFloat(x.toFixed(10)));}
+function trimNumber(x) {
+return String(parseFloat((Math.abs(x) >= 0.0001? x.toFixed(4): x.toPrecision(4))));
+}
 
 /* 機率：支援 0.72%、0.0072（小數機率）與 1/72。 */
 var pm = work.match(/(?:機率|概率|出率|掉率)\s*(?:是|為|=|:|：)?\s*(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/);
 if (pm && parseFloat(pm[2]) > 0) {
 var fractionPct = parseFloat(pm[1]) / parseFloat(pm[2]) * 100;
-els.prob.value = trimNumber(fractionPct);
+parsed.prob = trimNumber(fractionPct);
 found.push("機率 " + trimNumber(fractionPct) + "%（由 " + pm[1] + "/" + pm[2] + " 換算）");
 consume(pm);
 } else {
 pm = work.match(/(\d+(?:\.\d+)?)\s*[%％]/);
 if (pm) {
-els.prob.value = pm[1];
+parsed.prob = pm[1];
 found.push("機率 " + pm[1] + "%");
 consume(pm);
 } else {
 pm = work.match(/(?:機率|概率|出率|掉率)\s*(?:是|為|=|:|：)?\s*(0?\.\d+|1(?:\.0+)?)(?!\s*(?:[%％]|\d|\/))/);
 if (pm) {
 var decimalPct = parseFloat(pm[1]) * 100;
-els.prob.value = trimNumber(decimalPct);
+parsed.prob = trimNumber(decimalPct);
 found.push("機率 " + trimNumber(decimalPct) + "%（由 " + pm[1] + " 換算）");
 consume(pm);
 }
@@ -665,7 +668,7 @@ var nm = work.match(/(?:總共|一共|合計|共|抽了|買了|試了|嘗試了)
 work.match(/(\d+)\s*抽/) ||
 work.match(/(?:總抽數|抽數|總次數|次數)\s*(?:是|為|=|:|：)?\s*(\d+)/);
 if (nm) {
-els.n.value = nm[1];
+parsed.n = nm[1];
 found.push("共 " + nm[1] + " 抽");
 consume(nm);
 }
@@ -675,15 +678,23 @@ var km = work.match(/(?:只)?(?:抽中了|抽中|中了|中|出現了|出現|命
 work.match(/(\d+)\s*(?:次|個)(?![^，。]*抽)/);
 if (!km && /沒中|全槓|槓龜/.test(work)) km = [null, "0"];
 if (km) {
-els.k.value = km[1];
+parsed.k = km[1];
 found.push("中 " + km[1] + " 次");
 consume(km);
 }
-if (!found.length) {
-els.parseErr.textContent = "這句我沒抓到數字，試著寫清楚一點：機率幾 %、抽幾抽、中幾次。";
+var missing = [];
+if (parsed.prob === null) missing.push("機率幾%");
+if (parsed.n === null) missing.push("抽了幾抽");
+if (parsed.k === null) missing.push("中了幾次");
+if (missing.length) {
+els.parseErr.textContent = "⚠️ 這句話還缺「" + missing.join("、") + "」，請補齊後再解析；欄位和結果都沒有被改動。";
 els.parseErr.classList.add("show"); return;
 }
-els.parseOk.textContent = "✔ 解析成功，已帶入：" + found.join("、") + "（沒提到的欄位維持原值）";
+els.prob.value = parsed.prob;
+els.n.value = parsed.n;
+els.k.value = parsed.k;
+document.querySelectorAll("#presetRow .chip").forEach(function (c) { c.classList.remove("active");});
+els.parseOk.textContent = "✔ 解析成功，已帶入：" + found.join("、");
 els.parseOk.classList.add("show");
 refreshDerived(); run();
 }
@@ -770,7 +781,7 @@ $("prNote").textContent = "理論平均應中 " + fmt(R.mean, 2) + " 次，你�
 $("statExpected").textContent = fmt(R.mean, 2) + " 次";
 $("statExpectedNote").innerHTML = "你實際中 <strong>" + R.k + " 次</strong>，差距 " + (R.k - R.mean >= 0? "+": "") + fmt(R.k - R.mean, 2) + " 次";
 var luckyTail = R.k > R.mean;
-$("statPName").textContent = luckyTail? "這麼歐的機率（p-value）": "這麼衰的機率（p-value）";
+$("statPName").textContent = luckyTail? "這麼歐的機率（p-value）": R.k === R.mean? "中這麼少或更少的機率（p-value）": "這麼衰的機率（p-value）";
 $("statP").textContent = pct(R.pval, 2);
 $("statPNote").textContent = oneIn(R.pval) + (luckyTail? "（會中這麼多或更多）": "（會中這麼少或更少）");
 $("statZ").textContent = (R.z >= 0? "+": "") + fmt(R.z, 2) + " σ";
@@ -786,6 +797,14 @@ $("explainBody").innerHTML =
 "兩個數字都對，只是回答不同的問題：PR 看你贏過多少人，p-value 看這種好運有多罕見。";
 $("explainPTitle").textContent = "p-value ＝ 這麼歐有多罕見";
 $("explainPDesc").textContent = "「中這麼多、或更多」的玩家佔多少。數字越小，代表這種好運越少見；它和 PR 的方向不同，所以不能直接拿來比大小。";
+} else if (R.k === R.mean) {
+$("explainBody").innerHTML =
+"以你這次為例：你剛好中了理論平均的 <strong>" + R.k + " 次</strong>，跟你結果相同的玩家佔了 <strong>" + pct(R.pmf[R.k] || 0, 1) + "</strong>。" +
+"PR 算名次時，這一群人會一起攤分名次，所以你的 PR 是 <strong>" + fmt(R.pr, 1) + "</strong>；" +
+"而 p-value 算的是「中這麼少或更少」的下尾機率，得到 <strong>" + pct(R.pvalLow, 2) + "</strong>。" +
+"兩個數字都對，只是回答不同的問題：PR 看你的名次，p-value 看下尾累積了多少人。";
+$("explainPTitle").textContent = "p-value ＝ 下尾累積有多常見";
+$("explainPDesc").textContent = "「中這麼少、或更少」的玩家佔多少。你剛好落在平均附近，所以這裡用中性說法，不把結果硬分歐或衰。";
 } else {
 $("explainBody").innerHTML =
 "以你這次為例：跟你<strong>一樣慘（中 " + R.k + " 次）</strong>的玩家本身就佔了 <strong>" + pct(R.pmf[R.k] || 0, 1) + "</strong>。" +
@@ -808,9 +827,13 @@ var pityN = parseInt(els.pity.value, 10);
 if (isFinite(pityN) && pityN >= 1) {
 var sinceHit = R.k === 0? R.n: null;
 var remain = sinceHit!= null? Math.max(pityN - R.n, 0): null;
+if (sinceHit!= null && R.n >= pityN) {
+pityNote.innerHTML = "⚠️ <strong>保底設定與戰績矛盾：</strong>若保底是 " + pityN + " 抽，第 " + pityN + " 抽就應必中，不可能連續 " + R.n + " 抽沒中。請確認總抽數、中獎次數或保底抽數是否填錯。";
+} else {
 pityNote.innerHTML = remain!= null
 ? "🎯 <strong>保底倒數：</strong>你已經連續 " + R.n + " 抽沒中，若保底是 " + pityN + " 抽，最壞情況再 <strong>" + remain + " 抽</strong>必定入手 —— 這是數學保證，不是運氣問題。"
 : "🎯 <strong>保底提醒：</strong>你中間已經中過獎，保底計數會重置；要算離保底多遠，請用「上次中獎之後」的抽數重新體檢一次。";
+}
 pityNote.classList.add("show");
 } else pityNote.classList.remove("show");
 } else pityNote.classList.remove("show");
@@ -871,7 +894,7 @@ var crowd = oneIn(R.pval);
 if (style === "gentle") {
 if (T.tone === "lucky") return "先說結論：今天的你，值得被好好恭喜一下。\n\n你在機率 " + pStr + " 的卡池裡抽了 " + R.n + " 抽、中了 " + R.k + " 次，而理論平均才 " + meanS + " 次。換成排隊來想像：一萬個人跟你抽一模一樣的次數，你站在贏過約 " + fmt(Math.round(R.pr)) + "% 的人的位置 —— 這不是客套，是真的很少人能排在你前面。\n\n不過溫柔提醒一句：運氣像天氣，今天晴空萬里，不代表明天不會下雨。把這份開心好好收著，見好就收的你，比一直追抽的你更迷人。剩下的，就留給下一次相遇吧。";
 if (T.tone === "unlucky") return "先深呼吸，這不是你的錯。\n\n我們慢慢看：機率 " + pStr + "、" + R.n + " 抽、只中 " + R.k + " 次，平均來說應該中 " + meanS + " 次。你會悶、會懷疑、會想摔手機，都是很正常的反應 —— 換作誰站在你的位置，都笑不出來。\n\n但數字想輕輕告訴你一件事：像你這樣中這麼少的人，其實佔了 " + pvS + "，" + crowd + "。你不是被世界針對的那一個，你只是剛好走進一群同樣在等雨停的人裡面。暗改懷疑指數只有 " + susS + "，證據還遠遠不夠指向誰動了手腳。\n\n先去喝杯熱的、睡個好覺。每一抽都是獨立的，下一抽不會記得你今天有多衰 —— 它只會重新開始。";
-return "你的結果，剛好站在人群的正中間。\n\n機率 " + pStr + "、" + R.n + " 抽中 " + R.k + " 次，理論平均是 " + meanS + " 次 —— 你跟平均幾乎貼在一起，PR " + prS + "，是最普通、也最常見的那種玩家。\n\n普通聽起來不刺激，但換個角度想：這代表機率沒有虧待你，也沒有特別偏心。不好不壞的日子，本來就佔了人生大多數。泡杯茶，慢慢抽，屬於你的那一次，會在它該來的時候來。";
+return "你的結果，站在人群的中間附近。\n\n機率 " + pStr + "、" + R.n + " 抽中 " + R.k + " 次，理論平均是 " + meanS + " 次 —— 你跟平均幾乎貼在一起，PR " + prS + "，是最普通、也最常見的那種玩家。\n\n普通聽起來不刺激，但換個角度想：這代表機率沒有虧待你，也沒有特別偏心。不好不壞的日子，本來就佔了人生大多數。泡杯茶，慢慢抽，屬於你的那一次，會在它該來的時候來。";
 }
 
 /* 📐 統計老師：編號報告體，假設→計算→判讀→結論，術語完整 */
@@ -898,14 +921,14 @@ if (style === "savage") {
 if (T.tone === "lucky") return "行了行了，知道你歐了。\n\n" + pStr + " 抽 " + R.n + " 次中 " + R.k + " 次，PR " + prS + "。這種運氣拿去買彩券都嫌浪費，拿來炫耀倒是剛好。\n\n但記住：歐皇的保質期通常很短。今天封神，明天坐牢，中間只隔一次手賤。收手吧，趁你還笑得出來。";
 if (R.sus >= 0.5) return "……好吧，這次我閉嘴。\n\n" + R.n + " 抽只中 " + R.k + " 次，懷疑指數 " + susS + "。衰成這樣，連毒舌都要先讓數據說話 —— 你的偏離是真的站得住腳。\n\n截圖存證，該問的去問。這次不是你玻璃心，是數字先動的手。";
 if (T.tone === "unlucky") return "先把鍵盤放下，免得等一下要刪文道歉。\n\n" + pStr + "、" + R.n + " 抽、" + R.k + " 次，PR " + prS + " 就想喊暗改？p-value " + pvS + " —— " + crowd + "。這叫日常，不叫黑幕；叫臉黑，不叫被針對。\n\n懷疑指數才 " + susS + "，證據比你的血條還薄。真想申訴？先抽到 Z 突破 −3 再來，到時候我親自幫你寫。";
-return "無聊。\n\n你的結果普通到我找不到地方下嘴：" + R.n + " 抽中 " + R.k + " 次，平均 " + meanS + " 次，PR " + prS + "，完美地站在正中間。\n\n這種成績單唯一的用處，就是證明機率今天有正常上班。散會。";
+return "無聊。\n\n你的結果普通到我找不到地方下嘴：" + R.n + " 抽中 " + R.k + " 次，平均 " + meanS + " 次，PR " + prS + "，站在人群中間附近。\n\n這種成績單唯一的用處，就是證明機率今天有正常上班。散會。";
 }
 
 /* 😏 朋友吐槽：口語短打、損友口吻，用「翻譯一下」講人話 */
 if (T.tone === "lucky") return "欸欸欸，先別划走，這個我要截圖。\n\n" + pStr + " 的池你抽 " + R.n + " 抽中 " + R.k + " 次，平均才 " + meanS + " 次欸。PR " + prS + " —— 一萬個人裡你贏過約 " + fmt(Math.round(R.pr)) + "% 的人，這已經不是運氣好，這是機率在跟你拋媚眼。\n\n先說好：歐氣是會過期的。見好就收叫智慧，繼續上頭叫幫下一個體檢案例增加樣本數。你自己選。";
 if (T.tone === "unlucky" && R.sus >= 0.5) return "好啦，這次我不嘴你。\n\n" + pStr + "、" + R.n + " 抽、只中 " + R.k + " 次，PR 掉到 " + prS + "，暗改懷疑指數 " + susS + " —— 連我都覺得這數字不太對勁了。衰可以，但衰到統計都開始幫你說話，就不是單純臉黑。\n\n截圖、紀錄、時間點，全部存好。這種數據拿去問官方，叫申訴，不叫無理取鬧。我挺你這一次。";
 if (T.tone === "unlucky") return "跟你說個殘酷但溫暖的事實。\n\n" + pStr + "、" + R.n + " 抽、" + R.k + " 次。PR " + prS + "，p-value " + pvS + " —— 翻譯一下：" + crowd + "。你以為你是天選的倒楣鬼，其實跟你一樣衰的人比你想像中多很多。\n\n懷疑指數才 " + susS + "，證據比你的運氣還薄。與其開噴暗改，不如先去睡一覺 —— 搞不好你缺的不是機率，是睡眠。";
-return "嗯……怎麼說呢，你的運氣普通到我想打哈欠。\n\n" + pStr + "、" + R.n + " 抽中 " + R.k + " 次，平均 " + meanS + " 次，PR " + prS + " —— 你就站在人海正中央，左邊一半人比你歐，右邊一半人比你衰，公平得很。\n\n這種結果最容易被誤會成「是不是有問題」，但它其實是機率最常交出的答卷。沒事，普通也是一種穩定，至少你不用寫申訴信。";
+return "嗯……怎麼說呢，你的運氣普通到我想打哈欠。\n\n" + pStr + "、" + R.n + " 抽中 " + R.k + " 次，平均 " + meanS + " 次，PR " + prS + " —— 也就是贏過約 " + fmt(Math.round(R.pr)) + "% 的人，位置就在人群中間附近，公平得很。\n\n這種結果最容易被誤會成「是不是有問題」，但它其實是機率最常交出的答卷。沒事，普通也是一種穩定，至少你不用寫申訴信。";
 }
 function renderCommentary(R) {
 var box = $("commentary");
