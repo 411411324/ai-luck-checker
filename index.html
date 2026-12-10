@@ -1,272 +1,891 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-Hant">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>歐皇／非酋體檢機 — AI 機率體感驗證器</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>歐皇／非酋體檢機</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+<style>
+button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem;}
+body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));}
+
+:root {
+--bg: #eceef7;
+--bg-soft: #e2e5f4;
+--surface: #ffffff;
+--surface-2: #f4f5fb;
+--ink: #1b2140;
+--muted: #5a6080;
+--line: #dde0f0;
+--accent: #6c4bf4;
+--accent-deep: #4c2fd6;
+--accent-soft: #efeaff;
+--gold: #e8930c;
+--gold-soft: #fdf3e0;
+--good: #0c945f;
+--good-soft: #e2f6ec;
+--bad: #d93a3e;
+--bad-soft: #fdecec;
+--shadow: 0 10px 30px rgba(27, 33, 64,.08);
+--radius: 20px;
+}
+@media (prefers-color-scheme: dark) {
+:root {
+--bg: #101226;
+--bg-soft: #171a36;
+--surface: #1d2040;
+--surface-2: #23264a;
+--ink: #f1f2fb;
+--muted: #a3a8cf;
+--line: #32365e;
+--accent: #9d85ff;
+--accent-deep: #b7a5ff;
+--accent-soft: #2c2760;
+--gold: #f5b84c;
+--gold-soft: #3d2f14;
+--good: #3ecf8e;
+--good-soft: #12382a;
+--bad: #ff7a7e;
+--bad-soft: #40202a;
+--shadow: 0 10px 30px rgba(0, 0, 0,.35);
+}
+}
+
+* { box-sizing: border-box;}
+html { scroll-behavior: smooth;}
+body {
+margin: 0;
+background: var(--bg);
+color: var(--ink);
+font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+line-height: 1.65;
+-webkit-font-smoothing: antialiased;
+}
+body.present { font-size: 1.22rem;}
+body.present .hide-present { display: none!important;}
+body.present .verdict-title { font-size: 3rem;}
+body.present .verdict-emoji { font-size: 4.6rem;}
+body.present .verdict-line { font-size: 1.3rem;}
+body.present .pr-head .pr-val { font-size: 2.4rem;}
+body.present .stat .s-val { font-size: 2.1rem;}
+body.present .future-cell .f-pct { font-size: 2rem;}
+
+.wrap { max-width: 880px; margin: 0 auto; padding: 20px 16px 56px;}
+
+/* ---------- Hero ---------- */
+.hero { padding: 26px 4px 8px;}
+.hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;}
+h1 {
+font-family: "Zen Maru Gothic", "Noto Sans TC", sans-serif;
+font-weight: 900;
+font-size: clamp(1.9rem, 6vw, 2.9rem);
+line-height: 1.2;
+margin: 0 0 8px;
+letter-spacing:.01em;
+}
+h1 .hl { color: var(--accent);}
+h1 .hl2 { color: var(--gold);}
+.hero p { margin: 0; color: var(--muted); font-size: 1.02rem; max-width: 34em;}
+.present-toggle {
+flex: none; display: inline-flex; align-items: center; gap: 8px;
+background: var(--surface); border: 1.5px solid var(--line); color: var(--ink);
+border-radius: 999px; padding: 8px 14px; font: inherit; font-size:.9rem; font-weight: 700;
+cursor: pointer; min-height: 2.75rem;
+}
+.present-toggle[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff;}
+.present-toggle svg { width: 18px; height: 18px;}
+
+/* ---------- Cards & steps ---------- */
+.card {
+background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+box-shadow: var(--shadow); padding: 22px; margin-top: 20px;
+}
+.step-head { display: flex; align-items: center; gap: 12px; margin-bottom: 6px;}
+.step-num {
+flex: none; width: 34px; height: 34px; border-radius: 12px;
+background: var(--accent); color: #fff; font-weight: 900;
+display: grid; place-items: center; font-size: 1.05rem;
+}
+.step-head h2 { margin: 0; font-size: 1.3rem; font-weight: 900;}
+.step-sub { color: var(--muted); margin: 2px 0 16px 46px; font-size:.95rem;}
+@media (max-width: 560px) {.step-sub { margin-left: 0;}.card { padding: 18px 16px;}}
+
+.chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px;}
+.chip {
+border: 1.5px solid var(--line); background: var(--surface-2); color: var(--ink);
+border-radius: 999px; padding: 9px 14px; font: inherit; font-size:.92rem; font-weight: 700;
+cursor: pointer; min-height: 2.75rem;
+}
+.chip:hover { border-color: var(--accent);}
+.chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-deep);}
+.chip small { display: block; font-weight: 500; color: var(--muted); font-size:.78rem;}
+.chip.active small { color: var(--accent-deep); opacity:.75;}
+
+label.field-label { display: block; font-weight: 700; font-size:.95rem; margin-bottom: 6px;}
+.nl-box { display: flex; gap: 8px; flex-wrap: wrap;}
+.nl-box input[type="text"] { flex: 1 1 260px;}
+input[type="text"], input[type="number"], select, textarea {
+width: 100%; font: inherit; color: var(--ink);
+background: var(--surface-2); border: 1.5px solid var(--line); border-radius: 12px;
+padding: 10px 14px; min-height: 3rem;
+}
+input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible {
+outline: 3px solid var(--accent); outline-offset: 2px;
+}
+input.invalid { border-color: var(--bad); background: var(--bad-soft);}
+.hint { color: var(--muted); font-size:.85rem; margin-top: 6px;}
+.error-msg { color: var(--bad); font-size:.88rem; font-weight: 700; margin-top: 6px; display: none;}
+.error-msg.show { display: block;}
+.parse-ok { color: var(--good); font-size:.88rem; font-weight: 700; margin-top: 6px; display: none;}
+.parse-ok.show { display: block;}
+
+.btn {
+font: inherit; font-weight: 900; border: none; border-radius: 12px; cursor: pointer;
+padding: 10px 18px; min-height: 3rem; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn-primary { background: var(--accent); color: #fff;}
+.btn-primary:hover { background: var(--accent-deep);}
+.btn-ghost { background: var(--surface-2); color: var(--ink); border: 1.5px solid var(--line);}
+.btn-ghost:hover { border-color: var(--accent);}
+
+.num-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px;}
+@media (max-width: 640px) {.num-grid { grid-template-columns: 1fr;}}
+.num-field .derived { font-size:.85rem; color: var(--accent-deep); font-weight: 700; margin-top: 6px; min-height: 1.4em;}
+.input-wrap { position: relative;}
+.input-wrap .unit { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); font-weight: 700; pointer-events: none;}
+.input-wrap input { padding-right: 44px; font-size: 1.15rem; font-weight: 700;}
+
+details.adv { margin-top: 18px; border-top: 1px dashed var(--line); padding-top: 14px;}
+details.adv summary { cursor: pointer; font-weight: 700; padding: 6px 0; min-height: 2.25rem;}
+details.adv .adv-body { padding-top: 8px;}
+.pity-row { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end;}
+.pity-row .grow { flex: 1 1 180px;}
+.switch-label { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 700; padding: 8px 0; min-height: 2.75rem;}
+.switch-label input { width: 22px; height: 22px; accent-color: var(--accent);}
+
+.style-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px;}
+.style-row .lbl { width: 100%; font-weight: 700; font-size:.95rem;}
+.style-btn {
+border: 1.5px solid var(--line); background: var(--surface-2); color: var(--ink);
+border-radius: 999px; padding: 8px 16px; font: inherit; font-weight: 700; cursor: pointer; min-height: 2.75rem;
+}
+.style-btn.active { background: var(--ink); color: var(--bg); border-color: var(--ink);}
+
+.cta-row { margin-top: 22px;}
+.cta-row .btn-primary { width: 100%; font-size: 1.15rem; min-height: 3.5rem; border-radius: 14px;}
+
+/* ---------- Verdict ---------- */
+.verdict-card { text-align: center; padding: 34px 22px 26px; overflow: hidden; position: relative;}
+.verdict-card::before {
+content: ""; position: absolute; inset: 0 0 auto 0; height: 6px;
+background: linear-gradient(90deg, var(--bad), var(--gold), var(--good));
+}
+.verdict-emoji { font-size: 3.6rem; line-height: 1.1;}
+.verdict-kicker { color: var(--muted); font-weight: 700; font-size:.92rem; margin-top: 6px;}
+.verdict-title { font-family: "Zen Maru Gothic", "Noto Sans TC", sans-serif; font-weight: 900; font-size: 2.3rem; margin: 4px 0 8px; line-height: 1.25;}
+.verdict-line { font-size: 1.08rem; max-width: 36em; margin: 0 auto;}
+.verdict-line strong { color: var(--accent-deep);}
+
+.pr-block { max-width: 560px; margin: 26px auto 4px; text-align: left;}
+.pr-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px;}
+.pr-head .pr-name { font-weight: 900;}
+.pr-head .pr-val { font-weight: 900; font-size: 1.7rem; font-variant-numeric: tabular-nums;}
+.pr-track { position: relative; height: 16px; border-radius: 999px; margin-top: 8px;
+background: linear-gradient(90deg, #d93a3e 0%, #e8930c 38%, #b9bdd6 55%, #39b980 82%, #f5b84c 100%);}
+.pr-marker { position: absolute; top: 50%; width: 26px; height: 26px; border-radius: 50%;
+background: var(--surface); border: 4px solid var(--ink); transform: translate(-50%, -50%);
+transition: left.7s cubic-bezier(.2,.8,.25,1);}
+.pr-scale { display: flex; justify-content: space-between; color: var(--muted); font-size:.8rem; margin-top: 6px;}
+.pr-note { color: var(--muted); font-size:.93rem; margin-top: 10px; text-align: center;}
+
+/* ---------- Stat grid ---------- */
+.stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 20px;}
+@media (min-width: 700px) {.stat-grid { grid-template-columns: repeat(4, 1fr);}}
+.stat {
+background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+padding: 18px; box-shadow: var(--shadow);
+}
+.stat .s-name { font-weight: 700; font-size:.92rem; color: var(--muted);}
+.stat .s-val { font-weight: 900; font-size: 1.65rem; margin: 4px 0 2px; font-variant-numeric: tabular-nums; line-height: 1.25;}
+.stat .s-note { font-size:.88rem; color: var(--muted);}
+.stat .s-note strong { color: var(--ink);}
+
+.explain {
+margin-top: 20px; background: var(--gold-soft); border-radius: var(--radius);
+padding: 20px 22px; border: 1px solid var(--line);
+}
+.explain h3 { margin: 0 0 8px; font-size: 1.08rem;}
+.explain p { margin: 0 0 8px;}
+.explain p:last-child { margin-bottom: 0;}
+.explain .vs { display: grid; gap: 10px; margin-top: 12px;}
+@media (min-width: 640px) {.explain .vs { grid-template-columns: 1fr 1fr;}}
+.explain .vs div { background: var(--surface); border-radius: 14px; padding: 12px 14px;}
+.explain .vs b { display: block; margin-bottom: 2px;}
+.explain .vs span { color: var(--muted); font-size:.92rem;}
+
+/* ---------- Future pulls ---------- */
+.future-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 6px;}
+@media (max-width: 560px) {.future-grid { grid-template-columns: 1fr;}}
+.future-cell { background: var(--surface-2); border-radius: 14px; padding: 14px 16px; text-align: center;}
+.future-cell .f-pct { font-weight: 900; font-size: 1.5rem; font-variant-numeric: tabular-nums;}
+.future-cell .f-lbl { color: var(--muted); font-size:.88rem;}
+.pity-note { margin-top: 14px; background: var(--accent-soft); border-radius: 14px; padding: 12px 16px; font-size:.95rem; display: none;}
+.pity-note.show { display: block;}
+
+/* ---------- Histogram ---------- */
+.chart-wrap { margin-top: 8px;}
+.chart-wrap svg { width: 100%; height: auto; display: block;}
+.legend { display: flex; flex-wrap: wrap; gap: 16px; color: var(--muted); font-size:.88rem; margin-top: 8px;}
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 6px; vertical-align: -1px;}
+
+/* ---------- Commentary ---------- */
+.commentary {
+background: var(--surface-2); border-radius: 14px; padding: 18px 20px;
+font-size: 1.02rem; white-space: pre-wrap; transition: background.3s;
+}
+.commentary[data-style="gentle"] { background: var(--good-soft);}
+.commentary[data-style="friend"] { background: var(--accent-soft);}
+.commentary[data-style="teacher"] { background: var(--surface); border: 1.5px dashed var(--line); font-size:.98rem;}
+.commentary[data-style="savage"] { background: var(--bad-soft); font-weight: 500;}
+.action-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px;}
+.action-row .btn { flex: 1 1 180px;}
+.toast {
+position: fixed; left: 50%; bottom: calc(24px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+transform: translateX(-50%) translateY(20px); opacity: 0; pointer-events: none;
+background: var(--ink); color: var(--bg); font-weight: 700; padding: 12px 22px; border-radius: 999px;
+transition: opacity.25s, transform.25s; z-index: 50; box-shadow: var(--shadow);
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0);}
+
+/* ---------- Principles / footer ---------- */
+.principles { display: grid; gap: 12px; margin-top: 6px;}
+@media (min-width: 700px) {.principles { grid-template-columns: repeat(3, 1fr);}}
+.principle { background: var(--surface-2); border-radius: 14px; padding: 16px 18px;}
+.principle h3 { margin: 0 0 6px; font-size: 1.02rem;}
+.principle p { margin: 0; color: var(--muted); font-size:.92rem;}
+footer { margin-top: 34px; color: var(--muted); font-size:.88rem; text-align: center;}
+footer a { color: var(--accent-deep); font-weight: 700;}
+.hidden { display: none!important;}
+@media (prefers-reduced-motion: reduce) {
+html { scroll-behavior: auto;}
+.pr-marker { transition: none;}
+}
+</style>
 </head>
 <body>
-  <div class="bg-orb bg-orb-1" aria-hidden="true"></div>
-  <div class="bg-orb bg-orb-2" aria-hidden="true"></div>
+<div class="wrap">
 
-  <header class="hero">
-    <div class="container">
-      <div class="hero-badge">
-        <span class="pulse-dot"></span>
-        AI 語意解析 × 蒙地卡羅萬人模擬 × 貝氏統計
-      </div>
-      <h1>🎲 歐皇／非酋體檢機</h1>
-      <p class="hero-subtitle">
-        連抽沒中是官方偷改機率，還是你真的在統計學上特別衰？<br />
-        用白話說出你的抽卡／抽獎／盲盒戰績，3 秒算出你在全宇宙 10,000 人中的運氣 PR 值！
-      </p>
-    </div>
-  </header>
+<header class="hero">
+<div class="hero-top">
+<div>
+<h1>歐皇／非酋<span class="hl">體檢機</span></h1>
+<p>「我是不是被暗改機率了？」先別急著刪遊戲。輸入你的抽卡戰績，讓一萬個平行宇宙的玩家陪你一起抽，用真正的機率告訴你：你到底是歐、是衰，還是只是正常波動。</p>
+</div>
+<button type="button" class="present-toggle" id="presentBtn" aria-pressed="false" title="字放大、畫面簡化，適合投影或課堂展示">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v3M8 21h8"/></svg>
+展示模式
+</button>
+</div>
+</header>
 
-  <main class="container main-grid">
-    <!-- Left / Top Control Panel -->
-    <section class="card input-card" aria-label="輸入抽獎數據">
-      <div class="card-header">
-        <h2>1. 輸入或說出你的戰績</h2>
-        <span class="tag">支援自然語言</span>
-      </div>
+<!-- Step 1: input -->
+<section class="card" aria-labelledby="step1-title">
+<div class="step-head"><span class="step-num">1</span><h2 id="step1-title">輸入你的戰績</h2></div>
+<p class="step-sub">點一個情境快速帶入，或直接填數字 —— 三個數字就能體檢。</p>
 
-      <!-- Preset Chips -->
-      <div class="preset-section">
-        <span class="section-label">一鍵帶入生活情境（Demo 推薦）：</span>
-        <div class="preset-chips" id="presetChips">
-          <button type="button" class="chip active" data-preset="gacha_unlucky">🎮 手遊 SSR 連槓</button>
-          <button type="button" class="chip" data-preset="blindbox">🎁 盲盒抽隱藏款</button>
-          <button type="button" class="chip" data-preset="concert">🎫 演唱會搶票抽籤</button>
-          <button type="button" class="chip" data-preset="receipt">🧾 發票小確幸</button>
-          <button type="button" class="chip" data-preset="gacha_lucky">👑 雙黃蛋歐皇時刻</button>
-        </div>
-      </div>
+<div class="chip-row" id="presetRow" role="group" aria-label="範例情境">
+<button type="button" class="chip" data-p="0.6" data-n="120" data-k="0">🌧️ 120 抽全槓龜<small>0.6% 卡池 · 中 0 次</small></button>
+<button type="button" class="chip" data-p="1.5" data-n="100" data-k="0">😶 經典體感衰<small>1.5% · 100 抽 · 中 0 次</small></button>
+<button type="button" class="chip" data-p="3" data-n="50" data-k="5">✨ 歐氣爆發<small>3% · 50 抽 · 中 5 次</small></button>
+<button type="button" class="chip" data-p="5" data-n="20" data-k="0">🎲 十連抽日常<small>5% · 20 抽 · 中 0 次</small></button>
+<button type="button" class="chip" data-p="1" data-n="300" data-k="1">🧊 長期坐牢<small>1% · 300 抽 · 只中 1 次</small></button>
+</div>
 
-      <!-- AI Natural Language Input -->
-      <div class="nlp-box">
-        <label for="nlpInput" class="section-label">
-          🤖 AI 一句話解析（例如：「我抽機率 0.6% 的卡池，120 抽才中 0 次」）
-        </label>
-        <div class="nlp-input-row">
-          <input
-            id="nlpInput"
-            type="text"
-            placeholder="輸入你的情況，例如：盲盒隱藏款機率 1/72，買了 20 盒中 1 個"
-            autocomplete="off"
-          />
-          <button type="button" id="nlpParseBtn" class="btn btn-primary">
-            ✨ AI 解析並體檢
-          </button>
-        </div>
-        <div id="nlpFeedback" class="nlp-feedback" aria-live="polite"></div>
-      </div>
+<label class="field-label" for="nlInput">或用一句話說（支援自然語言）</label>
+<div class="nl-box">
+<input type="text" id="nlInput" placeholder="例如：我抽機率 0.6% 的卡池，120 抽才中 0 次" autocomplete="off" />
+<button type="button" class="btn btn-ghost" id="parseBtn">AI 解析這句話</button>
+</div>
+<p class="parse-ok" id="parseOk" role="status"></p>
+<p class="error-msg" id="parseErr" role="alert"></p>
 
-      <!-- Numeric Controls -->
-      <div class="controls-grid">
-        <div class="control-item">
-          <div class="control-top">
-            <label for="probInput">官方公告單次機率 (%)</label>
-            <span class="fraction-hint" id="fractionHint">約 1 / 67</span>
-          </div>
-          <div class="input-with-unit">
-            <input id="probInput" type="number" min="0.01" max="99.9" step="0.01" value="1.5" />
-            <span class="unit">%</span>
-          </div>
-          <input id="probSlider" type="range" min="0.1" max="50" step="0.1" value="1.5" aria-label="機率滑桿" />
-        </div>
+<div class="num-grid">
+<div class="num-field">
+<label class="field-label" for="probInput">官方公告單次機率</label>
+<div class="input-wrap"><input type="number" id="probInput" inputmode="decimal" step="0.1" min="0" max="100" value="1.5" /><span class="unit">%</span></div>
+<p class="derived" id="probDerived"></p>
+</div>
+<div class="num-field">
+<label class="field-label" for="nInput">總共抽了幾次（n）</label>
+<div class="input-wrap"><input type="number" id="nInput" inputmode="numeric" step="1" min="1" value="100" /><span class="unit">抽</span></div>
+<p class="derived" id="nDerived"></p>
+</div>
+<div class="num-field">
+<label class="field-label" for="kInput">實際中了幾次（k）</label>
+<div class="input-wrap"><input type="number" id="kInput" inputmode="numeric" step="1" min="0" value="0" /><span class="unit">次</span></div>
+<p class="derived" id="kDerived"></p>
+</div>
+</div>
+<p class="error-msg" id="formErr" role="alert"></p>
 
-        <div class="control-item">
-          <div class="control-top">
-            <label for="trialsInput">總共抽了幾次 (n)</label>
-            <span class="fraction-hint">樣本數</span>
-          </div>
-          <div class="input-with-unit">
-            <input id="trialsInput" type="number" min="1" max="5000" step="1" value="100" />
-            <span class="unit">次</span>
-          </div>
-          <input id="trialsSlider" type="range" min="1" max="500" step="1" value="100" aria-label="次數滑桿" />
-        </div>
+<div class="style-row" role="group" aria-label="AI 講評風格">
+<span class="lbl">講評風格</span>
+<button type="button" class="style-btn" data-style="gentle">🌿 溫柔安慰</button>
+<button type="button" class="style-btn active" data-style="friend">😏 朋友吐槽</button>
+<button type="button" class="style-btn" data-style="teacher">📐 統計老師</button>
+<button type="button" class="style-btn" data-style="savage">🔥 毒舌全開</button>
+</div>
 
-        <div class="control-item">
-          <div class="control-top">
-            <label for="hitsInput">實際中了幾次 (k)</label>
-            <span class="fraction-hint" id="expectedMini">理論期望 1.5 次</span>
-          </div>
-          <div class="input-with-unit">
-            <input id="hitsInput" type="number" min="0" max="100" step="1" value="0" />
-            <span class="unit">次</span>
-          </div>
-          <input id="hitsSlider" type="range" min="0" max="100" step="1" value="0" aria-label="中獎次數滑桿" />
-        </div>
-      </div>
+<details class="adv hide-present">
+<summary>進階選填：保底機制 &amp; 關於 API Key</summary>
+<div class="adv-body">
+<div class="pity-row">
+<label class="switch-label"><input type="checkbox" id="pityToggle" /> 這個卡池有保底</label>
+<div class="grow">
+<label class="field-label" for="pityInput">保底抽數（第幾抽必中）</label>
+<input type="number" id="pityInput" inputmode="numeric" step="1" min="1" value="90" disabled />
+</div>
+</div>
+<p class="hint">開啟後，結果會多算一件事：你離保底還差幾抽、最壞情況還要準備多少抽。有保底的遊戲，「長期期望」會被保底拉高，單看公告機率會低估你的實際中獎率。</p>
+<p class="hint">關於即時 AI：講評引擎直接內建在頁面裡，用統計結果即時生成白話講評，<strong>不需要填任何 API Key</strong> 就能完整使用，也不會把你的戰績傳到任何伺服器。</p>
+</div>
+</details>
 
-      <!-- Persona & Advanced LLM Toggle -->
-      <div class="persona-row">
-        <div class="persona-group">
-          <span class="section-label">AI 講評風格：</span>
-          <div class="persona-pills" id="personaPills">
-            <button type="button" class="pill active" data-persona="roast">🔥 毒舌電競主播</button>
-            <button type="button" class="pill" data-persona="tutor">🎓 溫柔統計助教</button>
-            <button type="button" class="pill" data-persona="detective">🕵️ 陰謀論偵探</button>
-          </div>
-        </div>
-        <button type="button" id="runBtn" class="btn btn-accent">
-          🎲 重新模擬 10,000 人
-        </button>
-      </div>
+<div class="cta-row">
+<button type="button" class="btn btn-primary" id="runBtn">🩺 開始體檢</button>
+</div>
+</section>
 
-      <details class="api-details">
-        <summary>⚙️ 進階選填：串接即時 Gemini / OpenAI API（不填也能 100% 正常使用）</summary>
-        <div class="api-panel">
-          <p class="api-note">
-            網站預設使用「內建智能統計 AI 引擎」，免設定、免費用、任何人都能立即使用。若簡報現場想展示即時雲端大模型生成，可於此暫存你的 API Key（僅存於你的瀏覽器記憶體，不會上傳任何伺服器）。
-          </p>
-          <div class="api-form">
-            <select id="apiProvider" aria-label="API 供應商">
-              <option value="builtin">內建智能 AI 引擎（預設推薦）</option>
-              <option value="gemini">Google Gemini API</option>
-              <option value="openai">OpenAI API</option>
-            </select>
-            <input id="apiKeyInput" type="password" placeholder="貼上 API Key（選填）" autocomplete="off" />
-          </div>
-        </div>
-      </details>
-    </section>
+<!-- Step 2: verdict -->
+<div id="results" class="hidden">
+<section class="card verdict-card" aria-labelledby="verdictTitle">
+<div class="verdict-emoji" id="verdictEmoji" aria-hidden="true">🌧️</div>
+<div class="verdict-kicker">AI 綜合體檢稱號</div>
+<div class="verdict-title" id="verdictTitle">—</div>
+<p class="verdict-line" id="verdictLine">—</p>
+<div class="pr-block">
+<div class="pr-head"><span class="pr-name">運氣 PR 值</span><span class="pr-val" id="prVal">—</span></div>
+<div class="pr-track"><div class="pr-marker" id="prMarker" style="left:50%"></div></div>
+<div class="pr-scale"><span>非酋 0</span><span>平均 50</span><span>歐皇 100</span></div>
+<p class="pr-note" id="prNote">—</p>
+</div>
+</section>
 
-    <!-- Results Dashboard -->
-    <section class="results-column" aria-label="體檢分析結果">
-      <!-- Rank Banner -->
-      <div class="card verdict-card" id="verdictCard">
-        <div class="verdict-main">
-          <div class="verdict-badge-wrap">
-            <span class="verdict-emoji" id="verdictEmoji">🌧️</span>
-            <div>
-              <div class="verdict-kicker">AI 綜合體檢稱號</div>
-              <h2 class="verdict-title" id="verdictTitle">微非酋預備軍</h2>
-            </div>
-          </div>
-          <div class="pr-pill" id="prPill">
-            <span class="pr-label">運氣 PR 值</span>
-            <span class="pr-value" id="prValue">11.0</span>
-          </div>
-        </div>
-        <p class="verdict-one-liner" id="verdictOneLiner">
-          在 10,000 個跟你抽同樣次數的平行宇宙玩家中，你的運氣贏過約 11% 的人。
-        </p>
-      </div>
+<div class="stat-grid">
+<div class="stat">
+<div class="s-name">理論平均應中</div>
+<div class="s-val" id="statExpected">—</div>
+<div class="s-note" id="statExpectedNote">—</div>
+</div>
+<div class="stat">
+<div class="s-name">這麼衰的機率（p-value）</div>
+<div class="s-val" id="statP">—</div>
+<div class="s-note" id="statPNote">—</div>
+</div>
+<div class="stat">
+<div class="s-name">標準差偏離（Z-score）</div>
+<div class="s-val" id="statZ">—</div>
+<div class="s-note" id="statZNote">—</div>
+</div>
+<div class="stat">
+<div class="s-name">暗改機率懷疑指數</div>
+<div class="s-val" id="statSus">—</div>
+<div class="s-note" id="statSusNote">—</div>
+</div>
+</div>
 
-      <!-- 4 Key Metrics -->
-      <div class="metrics-grid">
-        <div class="card metric-card">
-          <div class="metric-label">理論平均應中</div>
-          <div class="metric-value" id="metricExpected">1.50 次</div>
-          <div class="metric-sub" id="metricActualSub">你實際中 0 次</div>
-        </div>
-        <div class="card metric-card">
-          <div class="metric-label" id="metricTailLabel">這麼衰的機率 (p-value)</div>
-          <div class="metric-value" id="metricPValue">22.06%</div>
-          <div class="metric-sub" id="metricAnalogy">約每 5 人就有 1 人這樣</div>
-        </div>
-        <div class="card metric-card">
-          <div class="metric-label">標準差偏離 (Z-score)</div>
-          <div class="metric-value" id="metricZScore">-1.23 σ</div>
-          <div class="metric-sub" id="metricZSub">還在正常波動範圍內</div>
-        </div>
-        <div class="card metric-card">
-          <div class="metric-label">暗改機率懷疑指數</div>
-          <div class="metric-value" id="metricSuspicion">23%</div>
-          <div class="metric-sub" id="metricSuspicionSub">貝氏推論：證據不足</div>
-        </div>
-      </div>
+<section class="explain" aria-labelledby="explainTitle">
+<h3 id="explainTitle">先講人話：PR 和 p-value 為什麼不一樣？</h3>
+<p id="explainBody">—</p>
+<div class="vs">
+<div><b>運氣 PR 值 ＝ 你的名次</b><span>在 10,000 個平行宇宙玩家裡，你贏過多少人。跟你「一樣衰」的人會把名次一起攤分，所以 PR 通常比 p-value 更接近你的體感排名。</span></div>
+<div><b>p-value ＝ 這麼衰有多常見</b><span>「中這麼少、或更少」的玩家佔多少。只要有一大群人跟你一樣慘，p-value 就會比 PR 大 —— 不是算錯，是問題不同。</span></div>
+</div>
+</section>
 
-      <!-- Monte Carlo Distribution Chart -->
-      <div class="card chart-card">
-        <div class="card-header">
-          <div>
-            <h2>2. 一萬個平行宇宙模擬結果</h2>
-            <p class="chart-desc" id="chartDesc">
-              電腦剛模擬了 10,000 位跟你抽法相同的玩家，看看大家各中了幾次：
-            </p>
-          </div>
-          <div class="chart-legend">
-            <span class="legend-item"><i class="dot dot-normal"></i>一般玩家</span>
-            <span class="legend-item"><i class="dot dot-user"></i>你在這裡</span>
-            <span class="legend-item"><i class="dot dot-line"></i>理論分佈</span>
-          </div>
-        </div>
-        <div class="canvas-wrap">
-          <canvas id="simCanvas" width="760" height="310"></canvas>
-          <div id="chartTooltip" class="chart-tooltip hidden"></div>
-        </div>
-      </div>
+<!-- Step 3: future -->
+<section class="card" aria-labelledby="step3-title">
+<div class="step-head"><span class="step-num">2</span><h2 id="step3-title">那……再抽幾抽會中？</h2></div>
+<p class="step-sub">假設機率不變、每抽獨立，從現在開始算，你還需要抽幾抽，才有機會至少中一次：</p>
+<div class="future-grid">
+<div class="future-cell"><div class="f-pct" id="need50">—</div><div class="f-lbl">再抽這麼多抽<br />有 50% 機會中至少一次</div></div>
+<div class="future-cell"><div class="f-pct" id="need90">—</div><div class="f-lbl">再抽這麼多抽<br />有 90% 機會中至少一次</div></div>
+<div class="future-cell"><div class="f-pct" id="need99">—</div><div class="f-lbl">再抽這麼多抽<br />有 99% 機會中至少一次</div></div>
+</div>
+<div class="pity-note" id="pityNote"></div>
+<p class="hint" id="cumNote"></p>
+</section>
 
-      <!-- AI Diagnosis Box -->
-      <div class="card ai-card">
-        <div class="card-header">
-          <h2>3. AI 運氣診斷報告</h2>
-          <div class="ai-header-actions">
-            <button type="button" id="speakBtn" class="btn-voice" title="使用瀏覽器語音合成朗讀講評">
-              🔊 語音唸出來
-            </button>
-            <label class="auto-voice-toggle" title="切換情境或風格時自動語音播報">
-              <input type="checkbox" id="autoVoiceToggle" />
-              <span>自動播報</span>
-            </label>
-            <span class="tag tag-ai" id="aiModeBadge">內建 AI 引擎</span>
-          </div>
-        </div>
-        <div class="ai-speech" id="aiSpeech">
-          載入診斷中...
-        </div>
-        <div class="myth-box" id="mythBox">
-          <strong>💡 統計小彩蛋：</strong>
-          <span id="mythText"></span>
-        </div>
-      </div>
-    </section>
+<!-- Step 4: simulation -->
+<section class="card" aria-labelledby="step4-title">
+<div class="step-head"><span class="step-num">3</span><h2 id="step4-title">一萬個平行宇宙模擬結果</h2></div>
+<p class="step-sub">電腦模擬了 10,000 位跟你抽法完全相同的玩家，每根長條是「中這麼多次的人有幾位」：</p>
+<div class="chart-wrap" id="chartWrap"></div>
+<div class="legend">
+<span><i style="background:#b9bdd6"></i>一般玩家</span>
+<span><i style="background:var(--accent)"></i>你在這裡</span>
+<span><i style="background:var(--gold)"></i>理論平均位置</span>
+</div>
+<p class="hint" id="simNote"></p>
+</section>
 
-    <!-- Educational Explainer for Classmates -->
-    <section class="card edu-card" aria-label="背後原理說明">
-      <details open>
-        <summary>📚 給全班看：這個作品背後的 3 個超簡單原理（點擊可收合）</summary>
-        <div class="edu-grid">
-          <div class="edu-item">
-            <div class="edu-icon">🤖</div>
-            <h3>1. AI 自然語言與風格診斷</h3>
-            <p>
-              不需要背統計公式！AI 先讀懂你打的口語句子（自動抓取機率、次數與情境），再根據統計結果生成白話講評，幫大家把冷冰冰的數字翻譯成人話。
-            </p>
-          </div>
-          <div class="edu-item">
-            <div class="edu-icon">🌌</div>
-            <h3>2. 蒙地卡羅萬人模擬</h3>
-            <p>
-              「1.5% 抽 100 次沒中」到底有多衰？電腦在 0.01 秒內模擬 10,000 個平行宇宙的玩家跟你一起抽，直接畫出長條圖給你看你排第幾名！
-            </p>
-          </div>
-          <div class="edu-item">
-            <div class="edu-icon">⚖️</div>
-            <h3>3. p-value 與貝氏懷疑指數</h3>
-            <p>
-              我們常常因為「心理預期」覺得被暗改，其實只是小樣本的正常波動！系統用統計檢定與貝氏機率告訴你：什麼時候該怪運氣，什麼時候才真的有鬼。
-            </p>
-          </div>
-        </div>
-      </details>
-    </section>
-  </main>
+<!-- Step 5: commentary -->
+<section class="card" aria-labelledby="step5-title">
+<div class="step-head"><span class="step-num">4</span><h2 id="step5-title">AI 講評</h2></div>
+<p class="step-sub">四種風格講法完全不同：點了立刻換一種講法，不用重跑體檢，直接對照著看：</p>
+<div class="style-row" style="margin:0 0 14px" role="group" aria-label="講評風格（即時切換）">
+<button type="button" class="style-btn" data-style="gentle">🌿 溫柔安慰</button>
+<button type="button" class="style-btn active" data-style="friend">😏 朋友吐槽</button>
+<button type="button" class="style-btn" data-style="teacher">📐 統計老師</button>
+<button type="button" class="style-btn" data-style="savage">🔥 毒舌全開</button>
+</div>
+<div class="commentary" id="commentary" data-style="friend">—</div>
+<div class="action-row">
+<button type="button" class="btn btn-ghost" id="copyBtn">📋 複製講評</button>
+<button type="button" class="btn btn-primary" id="cardBtn">🖼️ 下載結果卡（PNG）</button>
+</div>
+</section>
+</div>
 
-  <footer class="footer">
-    <div class="container">
-      <span>通識課程 AI 應用專題作品 ｜ 統計思維 × 互動視覺化 × AI 診斷</span>
-    </div>
-  </footer>
+<!-- Principles -->
+<section class="card hide-present" aria-labelledby="prin-title">
+<div class="step-head"><span class="step-num">5</span><h2 id="prin-title">這個作品背後的 3 個原理</h2></div>
+<p class="step-sub">不用背公式，知道在算什麼就好。</p>
+<div class="principles">
+<div class="principle">
+<h3>🌌 蒙地卡羅萬人模擬</h3>
+<p>與其背二項分佈公式，不如直接模擬 10,000 個玩家跟你一起抽，再看你排第幾名 —— 這就是 PR 值的由來。</p>
+</div>
+<div class="principle">
+<h3>⚖️ p-value 與正常波動</h3>
+<p>「這麼衰」如果有 20% 的玩家都會遇到，那它就只是日常，不是陰謀。p-value 量的就是這件事有多常見。</p>
+</div>
+<div class="principle">
+<h3>🔍 貝氏懷疑指數</h3>
+<p>先假設「遊戲暗改」的機率不高，再看你的戰績提供了多強的證據。樣本太小時，再衰的結果證據力也有限。</p>
+</div>
+</div>
+</section>
 
-  <script src="app.js"></script>
+<footer>
+<p>統計計算與模擬都在你的瀏覽器本機完成，不需 API Key。<br />
+原始版本：<a href="https://411411324.github.io/ai-luck-checker/" target="_blank" rel="noopener">歐皇／非酋體檢機 — AI 機率體感驗證器</a></p>
+</footer>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+<canvas id="cardCanvas" width="1200" height="630" class="hidden"></canvas>
+
+<script>
+(function () {
+"use strict";
+var $ = function (id) { return document.getElementById(id);};
+
+var els = {
+prob: $("probInput"), n: $("nInput"), k: $("kInput"),
+probDerived: $("probDerived"), nDerived: $("nDerived"), kDerived: $("kDerived"),
+formErr: $("formErr"), nl: $("nlInput"), parseOk: $("parseOk"), parseErr: $("parseErr"),
+pityToggle: $("pityToggle"), pity: $("pityInput"),
+results: $("results"), toast: $("toast")
+};
+var currentStyle = "friend";
+var lastResult = null;
+
+/* ---------- helpers ---------- */
+function fmt(x, d) {
+if (!isFinite(x)) return "—";
+return x.toLocaleString("zh-Hant", { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0});
+}
+function pct(x, d) { return fmt(x * 100, d == null? 2: d) + "%";}
+function toast(msg) {
+els.toast.textContent = msg;
+els.toast.classList.add("show");
+setTimeout(function () { els.toast.classList.remove("show");}, 2200);
+}
+// log-gamma for stable binomial pmf
+function lgamma(z) {
+var c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - lgamma(1 - z);
+z -= 1; var x = c[0];
+for (var i = 1; i < 9; i++) x += c[i] / (z + i);
+var t = z + 7.5;
+return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+}
+function binomPMF(n, p) {
+var pmf = new Array(n + 1);
+if (p <= 0) { pmf.fill(0); pmf[0] = 1; return pmf;}
+if (p >= 1) { pmf.fill(0); pmf[n] = 1; return pmf;}
+var lp = Math.log(p), lq = Math.log(1 - p), lgN = lgamma(n + 1);
+for (var k = 0; k <= n; k++) {
+pmf[k] = Math.exp(lgN - lgamma(k + 1) - lgamma(n - k + 1) + k * lp + (n - k) * lq);
+}
+return pmf;
+}
+function pullsFor(p, target) {
+if (p <= 0) return Infinity;
+if (p >= 1) return 1;
+return Math.ceil(Math.log(1 - target) / Math.log(1 - p));
+}
+function oneIn(x) { // "約每 X 人就有 1 人"
+if (x <= 0) return "幾乎不可能發生";
+if (x >= 0.999) return "幾乎人人都會這樣";
+var inv = 1 / x;
+if (inv < 2) return "約每 2 人就有 1 人這樣";
+return "約每 " + fmt(Math.round(inv)) + " 人就有 1 人這樣";
+}
+
+/* ---------- derived hints ---------- */
+function refreshDerived() {
+var p = parseFloat(els.prob.value);
+var n = parseInt(els.n.value, 10);
+var k = parseInt(els.k.value, 10);
+els.probDerived.textContent = (isFinite(p) && p > 0)? ("約 1 / " + fmt(Math.round(100 / p)) + " 的稀有度"): "";
+els.nDerived.textContent = (isFinite(n) && isFinite(p) && p > 0)? ("理論期望中 " + fmt(n * p / 100, 2) + " 次"): "";
+els.kDerived.textContent = (isFinite(k) && isFinite(n) && n > 0)? ("你的實際中獎率 " + pct(k / n, 2)): "";
+}
+[els.prob, els.n, els.k].forEach(function (el) {
+el.addEventListener("input", function () { el.classList.remove("invalid"); els.formErr.classList.remove("show"); refreshDerived();});
+});
+refreshDerived();
+
+/* ---------- presets ---------- */
+document.querySelectorAll("#presetRow .chip").forEach(function (chip) {
+chip.addEventListener("click", function () {
+document.querySelectorAll("#presetRow .chip").forEach(function (c) { c.classList.remove("active");});
+chip.classList.add("active");
+els.prob.value = chip.dataset.p; els.n.value = chip.dataset.n; els.k.value = chip.dataset.k;
+[els.prob, els.n, els.k].forEach(function (el) { el.classList.remove("invalid");});
+refreshDerived(); run();
+});
+});
+
+/* ---------- style ---------- */
+document.querySelectorAll(".style-btn").forEach(function (btn) {
+btn.addEventListener("click", function () {
+document.querySelectorAll(".style-btn").forEach(function (b) { b.classList.remove("active");});
+btn.classList.add("active"); currentStyle = btn.dataset.style;
+if (lastResult) renderCommentary(lastResult);
+});
+});
+
+/* ---------- pity ---------- */
+els.pityToggle.addEventListener("change", function () {
+els.pity.disabled =!els.pityToggle.checked;
+});
+
+/* ---------- natural language ---------- */
+function parseNL() {
+var t = els.nl.value.trim();
+els.parseOk.classList.remove("show"); els.parseErr.classList.remove("show");
+if (!t) { els.parseErr.textContent = "先打一句話，例如：「我抽機率 0.6% 的卡池，120 抽才中 0 次」"; els.parseErr.classList.add("show"); return;}
+var found = [];
+var pm = t.match(/(\d+(?:\.\d+)?)\s*[%％]/);
+if (pm) { els.prob.value = pm[1]; found.push("機率 " + pm[1] + "%");}
+var nm = t.match(/(\d+)\s*抽/);
+if (nm) { els.n.value = nm[1]; found.push("共 " + nm[1] + " 抽");}
+var km = t.match(/中\s*(?:了)?\s*(\d+)\s*次/) || t.match(/(\d+)\s*次(?![^，。]*抽)/);
+if (!km && /沒中|全槓|槓龜|0\s*次/.test(t)) km = [null, "0"];
+if (km) { els.k.value = km[1]; found.push("中 " + km[1] + " 次");}
+if (!found.length) {
+els.parseErr.textContent = "這句我沒抓到數字，試著寫清楚一點：機率幾 %、抽幾抽、中幾次。";
+els.parseErr.classList.add("show"); return;
+}
+els.parseOk.textContent = "✔ 解析成功，已帶入：" + found.join("、") + "（沒提到的欄位維持原值）";
+els.parseOk.classList.add("show");
+refreshDerived(); run();
+}
+$("parseBtn").addEventListener("click", parseNL);
+els.nl.addEventListener("keydown", function (e) { if (e.key === "Enter") parseNL();});
+
+/* ---------- validation ---------- */
+function validate() {
+var p = parseFloat(els.prob.value), n = parseFloat(els.n.value), k = parseFloat(els.k.value);
+var errs = [];
+[els.prob, els.n, els.k].forEach(function (el) { el.classList.remove("invalid");});
+if (!isFinite(p) || p <= 0 || p > 100) { errs.push("機率要大於 0%、不超過 100%"); els.prob.classList.add("invalid");}
+if (!isFinite(n) || n < 1 || n > 100000 || Math.floor(n)!== n) { errs.push("總抽數要是 1～100,000 的整數"); els.n.classList.add("invalid");}
+if (!isFinite(k) || k < 0 || Math.floor(k)!== k) { errs.push("中獎次數要是 0 以上的整數"); els.k.classList.add("invalid");}
+else if (isFinite(n) && k > n) { errs.push("實際中獎次數不能大於總抽數"); els.k.classList.add("invalid");}
+if (errs.length) {
+els.formErr.textContent = "⚠ " + errs.join("；");
+els.formErr.classList.add("show");
+return null;
+}
+els.formErr.classList.remove("show");
+return { p: p / 100, n: Math.round(n), k: Math.round(k)};
+}
+
+/* ---------- verdict tiers ---------- */
+function tier(pr) {
+if (pr >= 97) return { e: "👑", t: "天選之人・歐皇降臨", tone: "lucky"};
+if (pr >= 90) return { e: "✨", t: "歐皇本皇", tone: "lucky"};
+if (pr >= 75) return { e: "🍀", t: "小歐怡情", tone: "lucky"};
+if (pr >= 55) return { e: "🙂", t: "比平均好一點", tone: "mid"};
+if (pr >= 45) return { e: "😐", t: "完全平均臉", tone: "mid"};
+if (pr >= 30) return { e: "🌥️", t: "微非酋預備軍", tone: "mid"};
+if (pr >= 15) return { e: "🌧️", t: "非酋預備軍", tone: "unlucky"};
+if (pr >= 5) return { e: "⛈️", t: "非酋本酋", tone: "unlucky"};
+return { e: "🌋", t: "非洲大酋長", tone: "unlucky"};
+}
+
+/* ---------- main compute ---------- */
+function compute(v) {
+var p = v.p, n = v.n, k = v.k;
+var pmf = binomPMF(n, p);
+var cdfLE = 0, cdfLess = 0;
+for (var i = 0; i <= n; i++) { if (i < k) cdfLess += pmf[i]; if (i <= k) cdfLE += pmf[i];}
+var pr = (cdfLess + 0.5 * (pmf[k] || 0)) * 100; // mid-rank percentile
+var pvalLow = cdfLE; // P(X <= k)：這麼衰或更衰
+var pval = (k <= n * p)? pvalLow: (1 - cdfLess); // 朝「偏離方向」的一側
+var mean = n * p, sd = Math.sqrt(n * p * (1 - p));
+var z = sd > 0? (k - mean) / sd: 0;
+// Bayesian suspicion: H1 = 機率被砍半, prior P(暗改)=10%
+var pmfAlt = binomPMF(n, p * 0.5);
+var bf = (pmf[k] > 0)? (pmfAlt[k] / pmf[k]): 1;
+var postOdds = bf * (0.1 / 0.9);
+var sus = postOdds / (1 + postOdds);
+if (k >= mean) sus = Math.min(sus, 0.05); // 中得比平均多，懷疑指數壓低
+// Monte Carlo: sample 10,000 players from the exact distribution
+var cdf = [], acc = 0;
+for (var j = 0; j <= n; j++) { acc += pmf[j]; cdf.push(acc);}
+var simCounts = new Array(n + 1).fill(0);
+for (var s = 0; s < 10000; s++) {
+var r = Math.random(), lo = 0, hi = n;
+while (lo < hi) { var mid = (lo + hi) >> 1; if (cdf[mid] < r) lo = mid + 1; else hi = mid;}
+simCounts[lo]++;
+}
+return { p: p, n: n, k: k, pmf: pmf, sim: simCounts, pr: pr, pval: pval, pvalLow: pvalLow, mean: mean, sd: sd, z: z, sus: sus, bf: bf};
+}
+
+/* ---------- render ---------- */
+function render(R) {
+var T = tier(R.pr);
+$("verdictEmoji").textContent = T.e;
+$("verdictTitle").textContent = T.t;
+var beat = Math.round(R.pr);
+var line;
+if (T.tone === "lucky") line = "在 10,000 個跟你抽同樣次數的平行宇宙玩家中，你的運氣贏過約 <strong>" + fmt(beat) + "%</strong> 的人。這不是體感，是名次。";
+else if (T.tone === "unlucky") line = "在 10,000 個平行宇宙玩家中，你的運氣只贏過約 <strong>" + fmt(beat) + "%</strong> 的人 —— 你覺得衰，是有數據支持的。但先看完下面再決定要不要怪遊戲。";
+else line = "在 10,000 個平行宇宙玩家中，你的運氣贏過約 <strong>" + fmt(beat) + "%</strong> 的人，幾乎就站在人群正中間。這是最常見、也最容易被誤會成「有問題」的位置。";
+$("verdictLine").innerHTML = line;
+$("prVal").textContent = fmt(R.pr, 1);
+requestAnimationFrame(function () { $("prMarker").style.left = R.pr + "%";});
+$("prNote").textContent = "理論平均應中 " + fmt(R.mean, 2) + " 次，你實際中 " + R.k + " 次。";
+
+$("statExpected").textContent = fmt(R.mean, 2) + " 次";
+$("statExpectedNote").innerHTML = "你實際中 <strong>" + R.k + " 次</strong>，差距 " + (R.k - R.mean >= 0? "+": "") + fmt(R.k - R.mean, 2) + " 次";
+$("statP").textContent = pct(R.pval, 2);
+$("statPNote").textContent = oneIn(R.pval) + "（會遇到跟你一樣或更極端的結果）";
+$("statZ").textContent = (R.z >= 0? "+": "") + fmt(R.z, 2) + " σ";
+$("statZNote").textContent = Math.abs(R.z) < 1? "幾乎貼著平均，毫無異常": Math.abs(R.z) < 2? "還在正常波動範圍內（|Z| < 2）": Math.abs(R.z) < 3? "偏離有點明顯，但仍可能發生": "偏離非常大，值得認真懷疑";
+$("statSus").textContent = fmt(R.sus * 100) + "%";
+$("statSusNote").textContent = R.sus < 0.2? "貝氏推論：證據不足，先別怪暗改": R.sus < 0.5? "貝氏推論：有點味道，但證據還不夠硬": R.sus < 0.8? "貝氏推論：證據開始站得住腳": "貝氏推論：證據很強，官方該出來說明";
+
+$("explainBody").innerHTML =
+"以你這次為例：跟你<strong>一樣慘（中 " + R.k + " 次）</strong>的玩家本身就佔了 <strong>" + pct(R.pmf[R.k] || 0, 1) + "</strong>。" +
+"PR 算名次時，這一大群人只能一起攤分名次，所以你的 PR 是 <strong>" + fmt(R.pr, 1) + "</strong>；" +
+"而 p-value 把「跟你一樣慘的人」全部算進來，得到 <strong>" + pct(R.pvalLow, 2) + "</strong>。" +
+"兩個數字都對，只是回答不同的問題 —— 下次看到別人吵架，先問他看的是哪一個。";
+
+$("need50").textContent = fmt(pullsFor(R.p, 0.5)) + " 抽";
+$("need90").textContent = fmt(pullsFor(R.p, 0.9)) + " 抽";
+$("need99").textContent = fmt(pullsFor(R.p, 0.99)) + " 抽";
+var cum100 = 1 - Math.pow(1 - R.p, 100);
+$("cumNote").textContent = "換個看法：從現在起再抽 100 抽，至少中一次的機率是 " + pct(cum100, 1) + "。注意「有 90% 機會」不等於「抽到第 90% 那抽必中」—— 每一抽都是重新開始，這正是賭徒謬誤最愛藏身的地方。";
+
+var pityNote = $("pityNote");
+if (els.pityToggle.checked) {
+var pityN = parseInt(els.pity.value, 10);
+if (isFinite(pityN) && pityN >= 1) {
+var sinceHit = R.k === 0? R.n: null;
+var remain = sinceHit!= null? Math.max(pityN - R.n, 0): null;
+pityNote.innerHTML = remain!= null
+? "🎯 <strong>保底倒數：</strong>你已經連續 " + R.n + " 抽沒中，若保底是 " + pityN + " 抽，最壞情況再 <strong>" + remain + " 抽</strong>必定入手 —— 這是數學保證，不是運氣問題。"
+: "🎯 <strong>保底提醒：</strong>你中間已經中過獎，保底計數會重置；要算離保底多遠，請用「上次中獎之後」的抽數重新體檢一次。";
+pityNote.classList.add("show");
+} else pityNote.classList.remove("show");
+} else pityNote.classList.remove("show");
+
+renderChart(R);
+renderCommentary(R);
+}
+
+function renderChart(R) {
+var mean = R.mean, sd = R.sd || 1;
+var lo = Math.max(0, Math.floor(Math.min(R.k, mean - 4 * sd)));
+var hi = Math.min(R.n, Math.ceil(Math.max(R.k, mean + 4 * sd)));
+if (hi - lo < 4) { hi = Math.min(R.n, lo + 4);}
+var maxC = 1;
+for (var i = lo; i <= hi; i++) maxC = Math.max(maxC, R.sim[i]);
+var W = 760, H = 260, base = 218, top = 18, padL = 8, padR = 8;
+var bw = (W - padL - padR) / (hi - lo + 1);
+var parts = [];
+parts.push('<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="模擬結果長條圖，你中了 ' + R.k + ' 次">');
+for (var x = lo; x <= hi; x++) {
+var c = R.sim[x], h = Math.max(2, (c / maxC) * (base - top));
+var bx = padL + (x - lo) * bw;
+var fill = x === R.k? "var(--accent)": "#b9bdd6";
+parts.push('<rect x="' + (bx + 1.5).toFixed(1) + '" y="' + (base - h).toFixed(1) + '" width="' + Math.max(2, bw - 3).toFixed(1) + '" height="' + h.toFixed(1) + '" rx="3" fill="' + fill + '"><title>中 ' + x + " 次：" + fmt(c) + " 人</title></rect>");
+var step = (hi - lo) > 14? 2: 1;
+if ((x - lo) % step === 0 || x === R.k) {
+parts.push('<text x="' + (bx + bw / 2).toFixed(1) + '" y="' + (base + 20) + '" text-anchor="middle" font-size="13" fill="var(--muted)">' + x + "</text>");
+}
+if (x === R.k) {
+parts.push('<text x="' + (bx + bw / 2).toFixed(1) + '" y="' + Math.max(12, base - h - 8).toFixed(1) + '" text-anchor="middle" font-size="14" font-weight="900" fill="var(--accent-deep)">你在這裡</text>');
+}
+}
+var meanX = padL + (mean - lo) * bw + bw / 2;
+if (mean >= lo && mean <= hi + 1) {
+parts.push('<line x1="' + meanX.toFixed(1) + '" y1="' + (top - 6) + '" x2="' + meanX.toFixed(1) + '" y2="' + base + '" stroke="var(--gold)" stroke-width="2.5" stroke-dasharray="6 4"/>');
+parts.push('<text x="' + meanX.toFixed(1) + '" y="' + (base + 38) + '" text-anchor="middle" font-size="12.5" fill="var(--gold)" font-weight="700">理論平均 ' + fmt(mean, 1) + " 次</text>");
+}
+parts.push('<line x1="' + padL + '" y1="' + base + '" x2="' + (W - padR) + '" y2="' + base + '" stroke="var(--line)" stroke-width="2"/>');
+parts.push("</svg>");
+$("chartWrap").innerHTML = parts.join("");
+var worse = 0, same = R.sim[R.k] || 0;
+for (var j = 0; j < R.k; j++) worse += R.sim[j] || 0;
+$("simNote").textContent = "模擬裡有 " + fmt(worse) + " 人比你更衰、" + fmt(same) + " 人跟你一樣中 " + R.k + " 次。圖只顯示中間最有代表性的區段（平均 ± 4 個標準差）。";
+}
+
+/* ---------- commentary ---------- */
+function commentaryText(R, style) {
+var T = tier(R.pr);
+var pStr = fmt(R.p * 100, 2).replace(/\.?0+$/, "") + "%";
+var prS = fmt(R.pr, 1), meanS = fmt(R.mean, 2), sdS = fmt(R.sd, 2);
+var zS = (R.z >= 0? "+": "") + fmt(R.z, 2);
+var pvS = pct(R.pval, 2), susS = fmt(R.sus * 100) + "%";
+var crowd = oneIn(R.pval);
+
+/* 🌿 溫柔安慰：散文式陪伴，先接住情緒，再用生活比喻翻譯數字 */
+if (style === "gentle") {
+if (T.tone === "lucky") return "先說結論：今天的你，值得被好好恭喜一下。\n\n你在機率 " + pStr + " 的卡池裡抽了 " + R.n + " 抽、中了 " + R.k + " 次，而理論平均才 " + meanS + " 次。換成排隊來想像：一萬個人跟你抽一模一樣的次數，你站在贏過約 " + fmt(Math.round(R.pr)) + "% 的人的位置 —— 這不是客套，是真的很少人能排在你前面。\n\n不過溫柔提醒一句：運氣像天氣，今天晴空萬里，不代表明天不會下雨。把這份開心好好收著，見好就收的你，比一直追抽的你更迷人。剩下的，就留給下一次相遇吧。";
+if (T.tone === "unlucky") return "先深呼吸，這不是你的錯。\n\n我們慢慢看：機率 " + pStr + "、" + R.n + " 抽、只中 " + R.k + " 次，平均來說應該中 " + meanS + " 次。你會悶、會懷疑、會想摔手機，都是很正常的反應 —— 換作誰站在你的位置，都笑不出來。\n\n但數字想輕輕告訴你一件事：像你這樣中這麼少的人，其實佔了 " + pvS + "，" + crowd + "。你不是被世界針對的那一個，你只是剛好走進一群同樣在等雨停的人裡面。暗改懷疑指數只有 " + susS + "，證據還遠遠不夠指向誰動了手腳。\n\n先去喝杯熱的、睡個好覺。每一抽都是獨立的，下一抽不會記得你今天有多衰 —— 它只會重新開始。";
+return "你的結果，剛好站在人群的正中間。\n\n機率 " + pStr + "、" + R.n + " 抽中 " + R.k + " 次，理論平均是 " + meanS + " 次 —— 你跟平均幾乎貼在一起，PR " + prS + "，是最普通、也最常見的那種玩家。\n\n普通聽起來不刺激，但換個角度想：這代表機率沒有虧待你，也沒有特別偏心。不好不壞的日子，本來就佔了人生大多數。泡杯茶，慢慢抽，屬於你的那一次，會在它該來的時候來。";
+}
+
+/* 📐 統計老師：編號報告體，假設→計算→判讀→結論，術語完整 */
+if (style === "teacher") {
+var judge, concl;
+if (R.sus >= 0.5) {
+judge = "觀察值偏離期望的幅度已超出常態波動，且貝氏因子開始支持替代假設（機率被調低）。這不直接證明暗改，但證據強度已足以啟動進一步查核。";
+concl = "結論：結果與 H₀ 的相容性偏低。若後續樣本持續同向偏離，懷疑將進一步增強；屆時向官方提出數據查核，是合理且有依據的行動。";
+} else if (T.tone === "lucky" && R.z >= 2) {
+judge = "你的觀察值顯著高於期望，屬於右尾極端事件。統計上這叫幸運，不叫常態；同樣地，單一樣本也無法推論機率被調高 —— 極端值本來就會以它該有的頻率出現。";
+concl = "結論：顯著優於平均的一次樣本。建議記錄即可，無須調整你對公告機率的信任程度。";
+} else if (Math.abs(R.z) < 2) {
+judge = "|Z| = " + fmt(Math.abs(R.z), 2) + "，小於 2，落在常態波動區間；p-value = " + pvS + " 也不低。特別提醒：p-value 是「在 H₀ 為真時，出現這麼極端結果的機率」，不是「被暗改的機率」，兩者不可混用 —— 懷疑指數 " + susS + " 才是納入先驗後的貝氏推論。";
+concl = "結論：與 H₀ 相容，暫無證據支持暗改。此時最有效的做法不是申訴，而是累積更大的樣本再判讀 —— 樣本數比情緒可靠。";
+} else {
+judge = "偏離存在（Z = " + zS + "），但 p-value 與懷疑指數顯示證據強度仍有限。統計判讀的原則是：先增加樣本，再下結論；情緒的強度，不能替代證據的強度。";
+concl = "結論：列入觀察。若接下來同方向的偏離持續累積，再重新檢定一次，判讀會比現在穩固得多。";
+}
+return "【體檢報告 · 統計判讀】\n\n一、檢定設定\n虛無假設 H₀：官方公告機率 " + pStr + " 為真，且每一抽互相獨立。\n樣本：n = " + R.n + " 抽，觀察值 k = " + R.k + " 次。\n\n二、計算結果\n期望值 E[X] = " + meanS + " 次，標準差 σ = " + sdS + "，Z 分數 = " + zS + "。\n運氣 PR = " + prS + "（中位名次法），單尾 p-value = " + pvS + "，貝氏懷疑指數 = " + susS + "（先驗：暗改機率 10%；替代假設：機率減半）。\n\n三、判讀\n" + judge + "\n\n四、結論\n" + concl;
+}
+
+/* 🔥 毒舌全開：極短斷句，句句帶刺；只有證據真的強時才收刀 */
+if (style === "savage") {
+if (T.tone === "lucky") return "行了行了，知道你歐了。\n\n" + pStr + " 抽 " + R.n + " 次中 " + R.k + " 次，PR " + prS + "。這種運氣拿去買彩券都嫌浪費，拿來炫耀倒是剛好。\n\n但記住：歐皇的保質期通常很短。今天封神，明天坐牢，中間只隔一次手賤。收手吧，趁你還笑得出來。";
+if (R.sus >= 0.5) return "……好吧，這次我閉嘴。\n\n" + R.n + " 抽只中 " + R.k + " 次，懷疑指數 " + susS + "。衰成這樣，連毒舌都要先讓數據說話 —— 你的偏離是真的站得住腳。\n\n截圖存證，該問的去問。這次不是你玻璃心，是數字先動的手。";
+if (T.tone === "unlucky") return "先把鍵盤放下，免得等一下要刪文道歉。\n\n" + pStr + "、" + R.n + " 抽、" + R.k + " 次，PR " + prS + " 就想喊暗改？p-value " + pvS + " —— " + crowd + "。這叫日常，不叫黑幕；叫臉黑，不叫被針對。\n\n懷疑指數才 " + susS + "，證據比你的血條還薄。真想申訴？先抽到 Z 突破 −3 再來，到時候我親自幫你寫。";
+return "無聊。\n\n你的結果普通到我找不到地方下嘴：" + R.n + " 抽中 " + R.k + " 次，平均 " + meanS + " 次，PR " + prS + "，完美地站在正中間。\n\n這種成績單唯一的用處，就是證明機率今天有正常上班。散會。";
+}
+
+/* 😏 朋友吐槽：口語短打、損友口吻，用「翻譯一下」講人話 */
+if (T.tone === "lucky") return "欸欸欸，先別划走，這個我要截圖。\n\n" + pStr + " 的池你抽 " + R.n + " 抽中 " + R.k + " 次，平均才 " + meanS + " 次欸。PR " + prS + " —— 一萬個人裡你贏過約 " + fmt(Math.round(R.pr)) + "% 的人，這已經不是運氣好，這是機率在跟你拋媚眼。\n\n先說好：歐氣是會過期的。見好就收叫智慧，繼續上頭叫幫下一個體檢案例增加樣本數。你自己選。";
+if (T.tone === "unlucky" && R.sus >= 0.5) return "好啦，這次我不嘴你。\n\n" + pStr + "、" + R.n + " 抽、只中 " + R.k + " 次，PR 掉到 " + prS + "，暗改懷疑指數 " + susS + " —— 連我都覺得這數字不太對勁了。衰可以，但衰到統計都開始幫你說話，就不是單純臉黑。\n\n截圖、紀錄、時間點，全部存好。這種數據拿去問官方，叫申訴，不叫無理取鬧。我挺你這一次。";
+if (T.tone === "unlucky") return "跟你說個殘酷但溫暖的事實。\n\n" + pStr + "、" + R.n + " 抽、" + R.k + " 次。PR " + prS + "，p-value " + pvS + " —— 翻譯一下：" + crowd + "。你以為你是天選的倒楣鬼，其實你只是抽到了人數最多的一班。\n\n懷疑指數才 " + susS + "，證據比你的運氣還薄。與其開噴暗改，不如先去睡一覺 —— 搞不好你缺的不是機率，是睡眠。";
+return "嗯……怎麼說呢，你的運氣普通到我想打哈欠。\n\n" + pStr + "、" + R.n + " 抽中 " + R.k + " 次，平均 " + meanS + " 次，PR " + prS + " —— 你就站在人海正中央，左邊一半人比你歐，右邊一半人比你衰，公平得很。\n\n這種結果最容易被誤會成「是不是有問題」，但它其實是機率最常交出的答卷。沒事，普通也是一種穩定，至少你不用寫申訴信。";
+}
+function renderCommentary(R) {
+var box = $("commentary");
+box.textContent = commentaryText(R, currentStyle);
+box.setAttribute("data-style", currentStyle);
+}
+
+/* ---------- run ---------- */
+function run() {
+var v = validate();
+if (!v) { els.results.classList.add("hidden"); return;}
+lastResult = compute(v);
+render(lastResult);
+els.results.classList.remove("hidden");
+els.results.scrollIntoView({ behavior: "smooth", block: "start"});
+}
+$("runBtn").addEventListener("click", run);
+
+/* ---------- copy & card ---------- */
+$("copyBtn").addEventListener("click", function () {
+if (!lastResult) return;
+var text = $("commentary").textContent;
+function done() { toast("✔ 講評已複製，去貼給朋友看吧");}
+if (navigator.clipboard && navigator.clipboard.writeText) {
+navigator.clipboard.writeText(text).then(done, function () { fallback();});
+} else fallback();
+function fallback() {
+var ta = document.createElement("textarea");
+ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+document.body.appendChild(ta); ta.select();
+try { document.execCommand("copy"); done();} catch (e) { toast("複製失敗，請長按講評手動複製");}
+document.body.removeChild(ta);
+}
+});
+
+$("cardBtn").addEventListener("click", function () {
+if (!lastResult) return;
+var R = lastResult, T = tier(R.pr);
+var cv = $("cardCanvas"), ctx = cv.getContext("2d");
+var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+ctx.fillStyle = dark? "#171a36": "#eceef7"; ctx.fillRect(0, 0, 1200, 630);
+ctx.fillStyle = dark? "#1d2040": "#ffffff";
+roundRect(ctx, 40, 40, 1120, 550, 28); ctx.fill();
+ctx.fillStyle = "#6c4bf4"; ctx.fillRect(40, 40, 1120, 10);
+ctx.textAlign = "center";
+ctx.font = "64px serif"; ctx.fillText(T.e, 600, 150);
+ctx.fillStyle = dark? "#a3a8cf": "#5a6080"; ctx.font = "700 26px 'Noto Sans TC', sans-serif";
+ctx.fillText("AI 綜合體檢稱號", 600, 200);
+ctx.fillStyle = dark? "#f1f2fb": "#1b2140"; ctx.font = "900 64px 'Noto Sans TC', sans-serif";
+ctx.fillText(T.t, 600, 272);
+ctx.font = "500 30px 'Noto Sans TC', sans-serif"; ctx.fillStyle = dark? "#f1f2fb": "#1b2140";
+ctx.fillText("機率 " + fmt(R.p * 100, 2).replace(/\.?0+$/, "") + "% · " + R.n + " 抽中 " + R.k + " 次 · 理論平均 " + fmt(R.mean, 2) + " 次", 600, 340);
+ctx.font = "900 40px 'Noto Sans TC', sans-serif"; ctx.fillStyle = "#6c4bf4";
+ctx.fillText("運氣 PR " + fmt(R.pr, 1), 330, 440);
+ctx.fillStyle = dark? "#f1f2fb": "#1b2140";
+ctx.fillText("p-value " + pct(R.pval, 2), 640, 440);
+ctx.fillText("懷疑指數 " + fmt(R.sus * 100) + "%", 950, 440);
+ctx.font = "500 24px 'Noto Sans TC', sans-serif"; ctx.fillStyle = dark? "#a3a8cf": "#5a6080";
+ctx.fillText("歐皇／非酋體檢機 · 10,000 個平行宇宙陪你一起抽", 600, 540);
+var a = document.createElement("a");
+a.download = "luck-check-result.png";
+a.href = cv.toDataURL("image/png");
+a.click();
+toast("✔ 結果卡已下載");
+});
+function roundRect(ctx, x, y, w, h, r) {
+ctx.beginPath();
+ctx.moveTo(x + r, y);
+ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r);
+ctx.closePath();
+}
+
+/* ---------- presentation mode ---------- */
+$("presentBtn").addEventListener("click", function () {
+var on = document.body.classList.toggle("present");
+this.setAttribute("aria-pressed", on? "true": "false");
+this.lastChild.textContent = on? " 退出展示": " 展示模式";
+toast(on? "展示模式開啟：字放大、進階區塊收起": "已退出展示模式");
+});
+
+/* ---------- initial run (default example, no scroll) ---------- */
+(function init() {
+var v = validate();
+if (v) { lastResult = compute(v); render(lastResult); els.results.classList.remove("hidden");}
+})();
+})();
+</script>
 </body>
 </html>
