@@ -621,6 +621,10 @@ if (lastResult) renderCommentary(lastResult);
 /* ---------- pity ---------- */
 els.pityToggle.addEventListener("change", function () {
 els.pity.disabled =!els.pityToggle.checked;
+if (lastResult) render(lastResult);
+});
+els.pity.addEventListener("input", function () {
+if (els.pityToggle.checked && lastResult) render(lastResult);
 });
 
 /* ---------- natural language ---------- */
@@ -647,7 +651,7 @@ parsed.prob = trimNumber(fractionPct);
 found.push("機率 " + trimNumber(fractionPct) + "%（由 " + pm[1] + "/" + pm[2] + " 換算）");
 consume(pm);
 } else {
-pm = work.match(/(\d+(?:\.\d+)?)\s*[%％]/);
+pm = work.match(/百分之\s*(\d+(?:\.\d+)?)/) || work.match(/(\d+(?:\.\d+)?)\s*[%％]/);
 if (pm) {
 parsed.prob = pm[1];
 found.push("機率 " + pm[1] + "%");
@@ -664,7 +668,8 @@ consume(pm);
 }
 
 /* 總次數先抓，避免把「共 800 次」誤認成中獎 800 次。 */
-var nm = work.match(/(?:總共|一共|合計|共|抽了|買了|試了|嘗試了)\s*(\d+)\s*(?:抽|次|盒|個|回)/) ||
+var nm = work.match(/(?:總共|一共|合計|共)\s*(?:抽了|抽|買了|買|試了|試)?\s*(\d+)\s*(?:抽|次|盒|個|回)/) ||
+work.match(/(?:抽了|抽|買了|買|試了|試|嘗試了)\s*(\d+)\s*(?:抽|次|盒|個|回)/) ||
 work.match(/(\d+)\s*抽/) ||
 work.match(/(?:總抽數|抽數|總次數|次數)\s*(?:是|為|=|:|：)?\s*(\d+)/);
 if (nm) {
