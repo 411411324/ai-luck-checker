@@ -34,7 +34,7 @@ body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-paddin
 --radius: 20px;
 }
 @media (prefers-color-scheme: dark) {
-:root {
+:root:not([data-theme="light"]) {
 --bg: #101226;
 --bg-soft: #171a36;
 --surface: #1d2040;
@@ -53,6 +53,25 @@ body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-paddin
 --bad-soft: #40202a;
 --shadow: 0 10px 30px rgba(0, 0, 0,.35);
 }
+}
+:root[data-theme="dark"] {
+--bg: #101226;
+--bg-soft: #171a36;
+--surface: #1d2040;
+--surface-2: #23264a;
+--ink: #f1f2fb;
+--muted: #a3a8cf;
+--line: #32365e;
+--accent: #9d85ff;
+--accent-deep: #b7a5ff;
+--accent-soft: #2c2760;
+--gold: #f5b84c;
+--gold-soft: #3d2f14;
+--good: #3ecf8e;
+--good-soft: #12382a;
+--bad: #ff7a7e;
+--bad-soft: #40202a;
+--shadow: 0 10px 30px rgba(0, 0, 0,.35);
 }
 
 * { box-sizing: border-box;}
@@ -79,6 +98,11 @@ body.present .future-cell .f-pct { font-size: 2rem;}
 /* ---------- Hero ---------- */
 .hero { padding: 26px 4px 8px;}
 .hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;}
+.hero-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px;}
+@media (max-width: 640px) {
+.hero-top { flex-direction: column;}
+.hero-actions { justify-content: flex-start;}
+}
 h1 {
 font-family: "Zen Maru Gothic", "Noto Sans TC", sans-serif;
 font-weight: 900;
@@ -285,10 +309,13 @@ html { scroll-behavior: auto;}
 <h1>歐皇／非酋<span class="hl">體檢機</span></h1>
 <p>「我是不是被暗改機率了？」先別急著刪遊戲。輸入你的抽卡戰績，讓一萬個平行宇宙的玩家陪你一起抽，用真正的機率告訴你：你到底是歐、是衰，還是只是正常波動。</p>
 </div>
+<div class="hero-actions">
+<button type="button" class="present-toggle" id="themeBtn" aria-pressed="false" title="切換深色或淺色模式">🌙 深色模式</button>
 <button type="button" class="present-toggle" id="presentBtn" aria-pressed="false" title="字放大、畫面簡化，適合投影或課堂展示">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v3M8 21h8"/></svg>
 展示模式
 </button>
+</div>
 </div>
 </header>
 
@@ -382,7 +409,7 @@ html { scroll-behavior: auto;}
 <div class="s-note" id="statExpectedNote">—</div>
 </div>
 <div class="stat">
-<div class="s-name">這麼衰的機率（p-value）</div>
+<div class="s-name" id="statPName">這麼衰的機率（p-value）</div>
 <div class="s-val" id="statP">—</div>
 <div class="s-note" id="statPNote">—</div>
 </div>
@@ -403,7 +430,7 @@ html { scroll-behavior: auto;}
 <p id="explainBody">—</p>
 <div class="vs">
 <div><b>運氣 PR 值 ＝ 你的名次</b><span>在 10,000 個平行宇宙玩家裡，你贏過多少人。跟你「一樣衰」的人會把名次一起攤分，所以 PR 通常比 p-value 更接近你的體感排名。</span></div>
-<div><b>p-value ＝ 這麼衰有多常見</b><span>「中這麼少、或更少」的玩家佔多少。只要有一大群人跟你一樣慘，p-value 就會比 PR 大 —— 不是算錯，是問題不同。</span></div>
+<div><b id="explainPTitle">p-value ＝ 這麼衰有多常見</b><span id="explainPDesc">「中這麼少、或更少」的玩家佔多少。只要有一大群人跟你一樣慘，p-value 就會比 PR 大 —— 不是算錯，是問題不同。</span></div>
 </div>
 </section>
 
@@ -473,7 +500,7 @@ html { scroll-behavior: auto;}
 
 <footer>
 <p>統計計算與模擬都在你的瀏覽器本機完成，不需 API Key。<br />
-原始版本：<a href="https://411411324.github.io/ai-luck-checker/" target="_blank" rel="noopener">歐皇／非酋體檢機 — AI 機率體感驗證器</a></p>
+GitHub 儲存庫：<a href="https://github.com/411411324/ai-luck-checker" target="_blank" rel="noopener">411411324/ai-luck-checker</a></p>
 </footer>
 </div>
 
@@ -541,14 +568,28 @@ return "約每 " + fmt(Math.round(inv)) + " 人就有 1 人這樣";
 /* ---------- derived hints ---------- */
 function refreshDerived() {
 var p = parseFloat(els.prob.value);
-var n = parseInt(els.n.value, 10);
-var k = parseInt(els.k.value, 10);
-els.probDerived.textContent = (isFinite(p) && p > 0)? ("約 1 / " + fmt(Math.round(100 / p)) + " 的稀有度"): "";
-els.nDerived.textContent = (isFinite(n) && isFinite(p) && p > 0)? ("理論期望中 " + fmt(n * p / 100, 2) + " 次"): "";
-els.kDerived.textContent = (isFinite(k) && isFinite(n) && n > 0)? ("你的實際中獎率 " + pct(k / n, 2)): "";
+var n = parseFloat(els.n.value);
+var k = parseFloat(els.k.value);
+var pOk = isFinite(p) && p > 0 && p <= 100;
+var nOk = isFinite(n) && n >= 1 && n <= 100000 && Math.floor(n) === n;
+var kOk = isFinite(k) && k >= 0 && Math.floor(k) === k && (!nOk || k <= n);
+els.probDerived.textContent = pOk? ("約 1 / " + fmt(Math.round(100 / p)) + " 的稀有度"): "";
+els.nDerived.textContent = (nOk && pOk)? ("理論期望中 " + fmt(n * p / 100, 2) + " 次"): "";
+els.kDerived.textContent = (kOk && nOk)? ("你的實際中獎率 " + pct(k / n, 2)): "";
 }
 [els.prob, els.n, els.k].forEach(function (el) {
-el.addEventListener("input", function () { el.classList.remove("invalid"); els.formErr.classList.remove("show"); refreshDerived();});
+el.addEventListener("input", function () {
+el.classList.remove("invalid");
+els.formErr.classList.remove("show");
+els.parseOk.classList.remove("show");
+els.parseErr.classList.remove("show");
+document.querySelectorAll("#presetRow .chip").forEach(function (c) { c.classList.remove("active");});
+refreshDerived();
+});
+});
+els.nl.addEventListener("input", function () {
+els.parseOk.classList.remove("show");
+els.parseErr.classList.remove("show");
 });
 refreshDerived();
 
@@ -566,8 +607,10 @@ refreshDerived(); run();
 /* ---------- style ---------- */
 document.querySelectorAll(".style-btn").forEach(function (btn) {
 btn.addEventListener("click", function () {
-document.querySelectorAll(".style-btn").forEach(function (b) { b.classList.remove("active");});
-btn.classList.add("active"); currentStyle = btn.dataset.style;
+currentStyle = btn.dataset.style;
+document.querySelectorAll(".style-btn").forEach(function (b) {
+b.classList.toggle("active", b.dataset.style === currentStyle);
+});
 if (lastResult) renderCommentary(lastResult);
 });
 });
@@ -603,12 +646,13 @@ els.nl.addEventListener("keydown", function (e) { if (e.key === "Enter") parseNL
 
 /* ---------- validation ---------- */
 function validate() {
-var p = parseFloat(els.prob.value), n = parseFloat(els.n.value), k = parseFloat(els.k.value);
+var pRaw = els.prob.value.trim(), nRaw = els.n.value.trim(), kRaw = els.k.value.trim();
+var p = parseFloat(pRaw), n = parseFloat(nRaw), k = parseFloat(kRaw);
 var errs = [];
 [els.prob, els.n, els.k].forEach(function (el) { el.classList.remove("invalid");});
-if (!isFinite(p) || p <= 0 || p > 100) { errs.push("機率要大於 0%、不超過 100%"); els.prob.classList.add("invalid");}
-if (!isFinite(n) || n < 1 || n > 100000 || Math.floor(n)!== n) { errs.push("總抽數要是 1～100,000 的整數"); els.n.classList.add("invalid");}
-if (!isFinite(k) || k < 0 || Math.floor(k)!== k) { errs.push("中獎次數要是 0 以上的整數"); els.k.classList.add("invalid");}
+if (!pRaw || !isFinite(p) || p <= 0 || p > 100) { errs.push("機率要大於 0%、不超過 100%"); els.prob.classList.add("invalid");}
+if (!nRaw || !isFinite(n) || n < 1 || n > 100000 || Math.floor(n)!== n) { errs.push("總抽數要是 1～100,000 的整數"); els.n.classList.add("invalid");}
+if (!kRaw || !isFinite(k) || k < 0 || Math.floor(k)!== k) { errs.push("中獎次數要是 0 以上的整數"); els.k.classList.add("invalid");}
 else if (isFinite(n) && k > n) { errs.push("實際中獎次數不能大於總抽數"); els.k.classList.add("invalid");}
 if (errs.length) {
 els.formErr.textContent = "⚠ " + errs.join("；");
@@ -640,7 +684,8 @@ var cdfLE = 0, cdfLess = 0;
 for (var i = 0; i <= n; i++) { if (i < k) cdfLess += pmf[i]; if (i <= k) cdfLE += pmf[i];}
 var pr = (cdfLess + 0.5 * (pmf[k] || 0)) * 100; // mid-rank percentile
 var pvalLow = cdfLE; // P(X <= k)：這麼衰或更衰
-var pval = (k <= n * p)? pvalLow: (1 - cdfLess); // 朝「偏離方向」的一側
+var pvalUpper = 1 - cdfLess; // P(X >= k)：這麼歐或更歐
+var pval = (k <= n * p)? pvalLow: pvalUpper; // 朝「偏離方向」的一側
 var mean = n * p, sd = Math.sqrt(n * p * (1 - p));
 var z = sd > 0? (k - mean) / sd: 0;
 // Bayesian suspicion: H1 = 機率被砍半, prior P(暗改)=10%
@@ -658,7 +703,7 @@ var r = Math.random(), lo = 0, hi = n;
 while (lo < hi) { var mid = (lo + hi) >> 1; if (cdf[mid] < r) lo = mid + 1; else hi = mid;}
 simCounts[lo]++;
 }
-return { p: p, n: n, k: k, pmf: pmf, sim: simCounts, pr: pr, pval: pval, pvalLow: pvalLow, mean: mean, sd: sd, z: z, sus: sus, bf: bf};
+return { p: p, n: n, k: k, pmf: pmf, sim: simCounts, pr: pr, pval: pval, pvalLow: pvalLow, pvalUpper: pvalUpper, mean: mean, sd: sd, z: z, sus: sus, bf: bf};
 }
 
 /* ---------- render ---------- */
@@ -678,18 +723,32 @@ $("prNote").textContent = "理論平均應中 " + fmt(R.mean, 2) + " 次，你�
 
 $("statExpected").textContent = fmt(R.mean, 2) + " 次";
 $("statExpectedNote").innerHTML = "你實際中 <strong>" + R.k + " 次</strong>，差距 " + (R.k - R.mean >= 0? "+": "") + fmt(R.k - R.mean, 2) + " 次";
+var luckyTail = R.k > R.mean;
+$("statPName").textContent = luckyTail? "這麼歐的機率（p-value）": "這麼衰的機率（p-value）";
 $("statP").textContent = pct(R.pval, 2);
-$("statPNote").textContent = oneIn(R.pval) + "（會遇到跟你一樣或更極端的結果）";
+$("statPNote").textContent = oneIn(R.pval) + (luckyTail? "（會中這麼多或更多）": "（會中這麼少或更少）");
 $("statZ").textContent = (R.z >= 0? "+": "") + fmt(R.z, 2) + " σ";
 $("statZNote").textContent = Math.abs(R.z) < 1? "幾乎貼著平均，毫無異常": Math.abs(R.z) < 2? "還在正常波動範圍內（|Z| < 2）": Math.abs(R.z) < 3? "偏離有點明顯，但仍可能發生": "偏離非常大，值得認真懷疑";
 $("statSus").textContent = fmt(R.sus * 100) + "%";
 $("statSusNote").textContent = R.sus < 0.2? "貝氏推論：證據不足，先別怪暗改": R.sus < 0.5? "貝氏推論：有點味道，但證據還不夠硬": R.sus < 0.8? "貝氏推論：證據開始站得住腳": "貝氏推論：證據很強，官方該出來說明";
 
+if (luckyTail) {
+$("explainBody").innerHTML =
+"以你這次為例：跟你<strong>一樣歐（中 " + R.k + " 次）</strong>的玩家本身佔了 <strong>" + pct(R.pmf[R.k] || 0, 1) + "</strong>。" +
+"PR 算名次時，這一群人會一起攤分名次，所以你的 PR 是 <strong>" + fmt(R.pr, 1) + "</strong>；" +
+"而這裡的 p-value 算的是「中這麼多或更多」的上尾機率，得到 <strong>" + pct(R.pvalUpper, 2) + "</strong>。" +
+"兩個數字都對，只是回答不同的問題：PR 看你贏過多少人，p-value 看這種好運有多罕見。";
+$("explainPTitle").textContent = "p-value ＝ 這麼歐有多罕見";
+$("explainPDesc").textContent = "「中這麼多、或更多」的玩家佔多少。數字越小，代表這種好運越少見；它和 PR 的方向不同，所以不能直接拿來比大小。";
+} else {
 $("explainBody").innerHTML =
 "以你這次為例：跟你<strong>一樣慘（中 " + R.k + " 次）</strong>的玩家本身就佔了 <strong>" + pct(R.pmf[R.k] || 0, 1) + "</strong>。" +
 "PR 算名次時，這一大群人只能一起攤分名次，所以你的 PR 是 <strong>" + fmt(R.pr, 1) + "</strong>；" +
-"而 p-value 把「跟你一樣慘的人」全部算進來，得到 <strong>" + pct(R.pvalLow, 2) + "</strong>。" +
+"而 p-value 把「跟你一樣慘或更慘的人」全部算進來，得到 <strong>" + pct(R.pvalLow, 2) + "</strong>。" +
 "兩個數字都對，只是回答不同的問題 —— 下次看到別人吵架，先問他看的是哪一個。";
+$("explainPTitle").textContent = "p-value ＝ 這麼衰有多常見";
+$("explainPDesc").textContent = "「中這麼少、或更少」的玩家佔多少。只要有一大群人跟你一樣慘，p-value 就會比 PR 大 —— 不是算錯，是問題不同。";
+}
 
 $("need50").textContent = fmt(pullsFor(R.p, 0.5)) + " 抽";
 $("need90").textContent = fmt(pullsFor(R.p, 0.9)) + " 抽";
@@ -729,8 +788,10 @@ for (var x = lo; x <= hi; x++) {
 var c = R.sim[x], h = Math.max(2, (c / maxC) * (base - top));
 var bx = padL + (x - lo) * bw;
 var fill = x === R.k? "var(--accent)": "#b9bdd6";
-parts.push('<rect x="' + (bx + 1.5).toFixed(1) + '" y="' + (base - h).toFixed(1) + '" width="' + Math.max(2, bw - 3).toFixed(1) + '" height="' + h.toFixed(1) + '" rx="3" fill="' + fill + '"><title>中 ' + x + " 次：" + fmt(c) + " 人</title></rect>");
-var step = (hi - lo) > 14? 2: 1;
+var barInset = Math.min(1.5, bw * 0.18);
+parts.push('<rect x="' + (bx + barInset).toFixed(1) + '" y="' + (base - h).toFixed(1) + '" width="' + Math.max(0.6, bw - barInset * 2).toFixed(1) + '" height="' + h.toFixed(1) + '" rx="3" fill="' + fill + '"><title>中 ' + x + " 次：" + fmt(c) + " 人</title></rect>");
+var range = hi - lo;
+var step = range > 120? 20: range > 60? 10: range > 30? 5: range > 14? 2: 1;
 if ((x - lo) % step === 0 || x === R.k) {
 parts.push('<text x="' + (bx + bw / 2).toFixed(1) + '" y="' + (base + 20) + '" text-anchor="middle" font-size="13" fill="var(--muted)">' + x + "</text>");
 }
@@ -797,7 +858,7 @@ return "無聊。\n\n你的結果普通到我找不到地方下嘴：" + R.n + "
 /* 😏 朋友吐槽：口語短打、損友口吻，用「翻譯一下」講人話 */
 if (T.tone === "lucky") return "欸欸欸，先別划走，這個我要截圖。\n\n" + pStr + " 的池你抽 " + R.n + " 抽中 " + R.k + " 次，平均才 " + meanS + " 次欸。PR " + prS + " —— 一萬個人裡你贏過約 " + fmt(Math.round(R.pr)) + "% 的人，這已經不是運氣好，這是機率在跟你拋媚眼。\n\n先說好：歐氣是會過期的。見好就收叫智慧，繼續上頭叫幫下一個體檢案例增加樣本數。你自己選。";
 if (T.tone === "unlucky" && R.sus >= 0.5) return "好啦，這次我不嘴你。\n\n" + pStr + "、" + R.n + " 抽、只中 " + R.k + " 次，PR 掉到 " + prS + "，暗改懷疑指數 " + susS + " —— 連我都覺得這數字不太對勁了。衰可以，但衰到統計都開始幫你說話，就不是單純臉黑。\n\n截圖、紀錄、時間點，全部存好。這種數據拿去問官方，叫申訴，不叫無理取鬧。我挺你這一次。";
-if (T.tone === "unlucky") return "跟你說個殘酷但溫暖的事實。\n\n" + pStr + "、" + R.n + " 抽、" + R.k + " 次。PR " + prS + "，p-value " + pvS + " —— 翻譯一下：" + crowd + "。你以為你是天選的倒楣鬼，其實你只是抽到了人數最多的一班。\n\n懷疑指數才 " + susS + "，證據比你的運氣還薄。與其開噴暗改，不如先去睡一覺 —— 搞不好你缺的不是機率，是睡眠。";
+if (T.tone === "unlucky") return "跟你說個殘酷但溫暖的事實。\n\n" + pStr + "、" + R.n + " 抽、" + R.k + " 次。PR " + prS + "，p-value " + pvS + " —— 翻譯一下：" + crowd + "。你以為你是天選的倒楣鬼，其實跟你一樣衰的人比你想像中多很多。\n\n懷疑指數才 " + susS + "，證據比你的運氣還薄。與其開噴暗改，不如先去睡一覺 —— 搞不好你缺的不是機率，是睡眠。";
 return "嗯……怎麼說呢，你的運氣普通到我想打哈欠。\n\n" + pStr + "、" + R.n + " 抽中 " + R.k + " 次，平均 " + meanS + " 次，PR " + prS + " —— 你就站在人海正中央，左邊一半人比你歐，右邊一半人比你衰，公平得很。\n\n這種結果最容易被誤會成「是不是有問題」，但它其實是機率最常交出的答卷。沒事，普通也是一種穩定，至少你不用寫申訴信。";
 }
 function renderCommentary(R) {
@@ -809,7 +870,10 @@ box.setAttribute("data-style", currentStyle);
 /* ---------- run ---------- */
 function run() {
 var v = validate();
-if (!v) { els.results.classList.add("hidden"); return;}
+if (!v) {
+if (!lastResult) els.results.classList.add("hidden");
+return;
+}
 lastResult = compute(v);
 render(lastResult);
 els.results.classList.remove("hidden");
@@ -829,7 +893,10 @@ function fallback() {
 var ta = document.createElement("textarea");
 ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
 document.body.appendChild(ta); ta.select();
-try { document.execCommand("copy"); done();} catch (e) { toast("複製失敗，請長按講評手動複製");}
+try {
+if (document.execCommand("copy")) done();
+else toast("複製失敗，請長按講評手動複製");
+} catch (e) { toast("複製失敗，請長按講評手動複製");}
 document.body.removeChild(ta);
 }
 });
@@ -838,7 +905,7 @@ $("cardBtn").addEventListener("click", function () {
 if (!lastResult) return;
 var R = lastResult, T = tier(R.pr);
 var cv = $("cardCanvas"), ctx = cv.getContext("2d");
-var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+var dark = document.documentElement.dataset.theme? document.documentElement.dataset.theme === "dark": window.matchMedia("(prefers-color-scheme: dark)").matches;
 ctx.fillStyle = dark? "#171a36": "#eceef7"; ctx.fillRect(0, 0, 1200, 630);
 ctx.fillStyle = dark? "#1d2040": "#ffffff";
 roundRect(ctx, 40, 40, 1120, 550, 28); ctx.fill();
@@ -871,6 +938,29 @@ ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
 ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r);
 ctx.closePath();
 }
+
+/* ---------- theme ---------- */
+(function initTheme() {
+var btn = $("themeBtn");
+var saved = null;
+try { saved = window.localStorage.getItem("luck-checker-theme");} catch (e) {}
+if (saved === "dark" || saved === "light") document.documentElement.dataset.theme = saved;
+function isDark() {
+return document.documentElement.dataset.theme? document.documentElement.dataset.theme === "dark": window.matchMedia("(prefers-color-scheme: dark)").matches;
+}
+function syncThemeButton() {
+var dark = isDark();
+btn.textContent = dark? "☀️ 淺色模式": "🌙 深色模式";
+btn.setAttribute("aria-pressed", dark? "true": "false");
+}
+btn.addEventListener("click", function () {
+var next = isDark()? "light": "dark";
+document.documentElement.dataset.theme = next;
+try { window.localStorage.setItem("luck-checker-theme", next);} catch (e) {}
+syncThemeButton();
+});
+syncThemeButton();
+})();
 
 /* ---------- presentation mode ---------- */
 $("presentBtn").addEventListener("click", function () {
