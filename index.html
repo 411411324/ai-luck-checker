@@ -626,13 +626,56 @@ var t = els.nl.value.trim();
 els.parseOk.classList.remove("show"); els.parseErr.classList.remove("show");
 if (!t) { els.parseErr.textContent = "先打一句話，例如：「我抽機率 0.6% 的卡池，120 抽才中 0 次」"; els.parseErr.classList.add("show"); return;}
 var found = [];
-var pm = t.match(/(\d+(?:\.\d+)?)\s*[%％]/);
-if (pm) { els.prob.value = pm[1]; found.push("機率 " + pm[1] + "%");}
-var nm = t.match(/(\d+)\s*抽/);
-if (nm) { els.n.value = nm[1]; found.push("共 " + nm[1] + " 抽");}
-var km = t.match(/中\s*(?:了)?\s*(\d+)\s*次/) || t.match(/(\d+)\s*次(?![^，。]*抽)/);
-if (!km && /沒中|全槓|槓龜|0\s*次/.test(t)) km = [null, "0"];
-if (km) { els.k.value = km[1]; found.push("中 " + km[1] + " 次");}
+var work = t;
+function consume(match) {
+if (!match || typeof match.index !== "number" || !match[0]) return;
+work = work.slice(0, match.index) + " ".repeat(match[0].length) + work.slice(match.index + match[0].length);
+}
+function trimNumber(x) { return String(parseFloat(x.toFixed(10)));}
+
+/* 機率：支援 0.72%、0.0072（小數機率）與 1/72。 */
+var pm = work.match(/(?:機率|概率|出率|掉率)\s*(?:是|為|=|:|：)?\s*(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/);
+if (pm && parseFloat(pm[2]) > 0) {
+var fractionPct = parseFloat(pm[1]) / parseFloat(pm[2]) * 100;
+els.prob.value = trimNumber(fractionPct);
+found.push("機率 " + trimNumber(fractionPct) + "%（由 " + pm[1] + "/" + pm[2] + " 換算）");
+consume(pm);
+} else {
+pm = work.match(/(\d+(?:\.\d+)?)\s*[%％]/);
+if (pm) {
+els.prob.value = pm[1];
+found.push("機率 " + pm[1] + "%");
+consume(pm);
+} else {
+pm = work.match(/(?:機率|概率|出率|掉率)\s*(?:是|為|=|:|：)?\s*(0?\.\d+|1(?:\.0+)?)(?!\s*(?:[%％]|\d|\/))/);
+if (pm) {
+var decimalPct = parseFloat(pm[1]) * 100;
+els.prob.value = trimNumber(decimalPct);
+found.push("機率 " + trimNumber(decimalPct) + "%（由 " + pm[1] + " 換算）");
+consume(pm);
+}
+}
+}
+
+/* 總次數先抓，避免把「共 800 次」誤認成中獎 800 次。 */
+var nm = work.match(/(?:總共|一共|合計|共|抽了|買了|試了|嘗試了)\s*(\d+)\s*(?:抽|次|盒|個|回)/) ||
+work.match(/(\d+)\s*抽/) ||
+work.match(/(?:總抽數|抽數|總次數|次數)\s*(?:是|為|=|:|：)?\s*(\d+)/);
+if (nm) {
+els.n.value = nm[1];
+found.push("共 " + nm[1] + " 抽");
+consume(nm);
+}
+
+/* 中獎次數：支援中、出現、命中、抽中等說法。 */
+var km = work.match(/(?:只)?(?:抽中了|抽中|中了|中|出現了|出現|命中了|命中|得到了|得到|獲得了|獲得|出了|出)\s*(\d+)\s*(?:次|個|張|隻|件)?/) ||
+work.match(/(\d+)\s*(?:次|個)(?![^，。]*抽)/);
+if (!km && /沒中|全槓|槓龜/.test(work)) km = [null, "0"];
+if (km) {
+els.k.value = km[1];
+found.push("中 " + km[1] + " 次");
+consume(km);
+}
 if (!found.length) {
 els.parseErr.textContent = "這句我沒抓到數字，試著寫清楚一點：機率幾 %、抽幾抽、中幾次。";
 els.parseErr.classList.add("show"); return;
