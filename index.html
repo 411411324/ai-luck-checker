@@ -150,6 +150,8 @@ cursor: pointer; min-height: 2.75rem;
 .chip.active small { color: var(--accent-deep); opacity:.75;}
 
 label.field-label { display: block; font-weight: 700; font-size:.95rem; margin-bottom: 6px;}
+.nl-reminder { color: var(--muted); font-size:.88rem; margin: -2px 0 8px;}
+.nl-reminder strong { color: var(--ink);}
 .nl-box { display: flex; gap: 8px; flex-wrap: wrap;}
 .nl-box input[type="text"] { flex: 1 1 260px;}
 input[type="text"], input[type="number"], select, textarea {
@@ -333,6 +335,7 @@ html { scroll-behavior: auto;}
 </div>
 
 <label class="field-label" for="nlInput">或用一句話說（支援自然語言）</label>
+<p class="nl-reminder">⚠️ 請務必寫清楚三件事：<strong>抽了幾抽、機率幾%、中了幾次</strong>。</p>
 <div class="nl-box">
 <input type="text" id="nlInput" placeholder="例如：我抽機率 0.6% 的卡池，120 抽才中 0 次" autocomplete="off" />
 <button type="button" class="btn btn-ghost" id="parseBtn">AI 解析這句話</button>
